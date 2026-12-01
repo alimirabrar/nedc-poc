@@ -2,6 +2,9 @@
 import React, { useState } from "react";
 import { Cable, CheckCircle2, RefreshCw, Server, Shield, Send, Database, Key, ArrowRight, Zap, ExternalLink } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { IntegrationCharts } from "@/components/charts/OpsCharts";
+
+const SHORT_NAMES: Record<number, string> = { 1: "EBS HRMS", 2: "Payroll", 3: "IAM / SSO", 4: "Finance AP", 5: "Admin / NOC", 6: "Travel & Fleet" };
 
 interface SystemGroup {
   id: number;
@@ -132,20 +135,20 @@ export default function Integrations() {
   };
 
   return (
-    <div className="p-4 space-y-4 max-w-7xl mx-auto">
+    <div className="p-3 sm:p-5 space-y-5">
       {/* Top Banner */}
-      <div className="panel p-4 bg-gradient-to-r from-navy to-slate-900 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+      <div className="hero p-5 sm:p-7 text-white flex flex-col xl:flex-row justify-between items-start xl:items-center gap-5">
         <div>
-          <div className="text-base font-bold flex items-center gap-2">
-            <Cable className="text-nama-teal" size={20} />
-            {L("NEDC Enterprise Ecosystem Integrations Hub (RFP Sec 15 / Spec B.1–B.7)", "مركز تكامل الأنظمة المؤسسية لشركة نماء (البند 15 / المواصفات B.1–B.7)")}
+          <div className="text-lg sm:text-[22px] leading-tight font-semibold tracking-tight flex items-center gap-3">
+            <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-brand"><Cable size={21} /></span>
+            {L("NEDC Enterprise Ecosystem Integrations Hub (Req 1.2 · Spec B.1–B.7)", "مركز تكامل الأنظمة المؤسسية لشركة نماء (المتطلب 1.2 · المواصفات B.1–B.7)")}
           </div>
-          <div className="text-xs text-slate-300 mt-0.5">
+          <div className="text-[13px] text-white/60 mt-2 sm:ps-14 max-w-3xl">
             {L("Live health, latency monitoring & interactive tester for all 6 mandatory enterprise system groups", "مراقبة حية للجاهزية وسرعة الاستجابة واختبار تفاعلي لكافة مجموعات الأنظمة الست الإلزامية")}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="chip bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs px-2.5 py-1">
             <CheckCircle2 size={13} /> 6 / 6 Systems Online (100%)
           </span>
@@ -161,7 +164,7 @@ export default function Integrations() {
               key={grp.id}
               onClick={() => { setSelectedGroup(grp); setTestResult(null); }}
               className={`panel p-3.5 text-start transition border-2 flex flex-col justify-between ${
-                isSelected ? "border-nama-teal bg-teal-50/20 shadow-sm ring-1 ring-nama-teal" : "border-slate-200 bg-white hover:border-slate-300"
+                isSelected ? "border-nama-teal bg-brand-50/20 shadow-lift ring-1 ring-nama-teal" : "border-slate-200 bg-white hover:border-slate-300"
               }`}
             >
               <div>
@@ -187,11 +190,17 @@ export default function Integrations() {
         })}
       </div>
 
+      <IntegrationCharts
+        L={L}
+        systems={SYSTEM_GROUPS.map((g) => ({ id: g.id, short: SHORT_NAMES[g.id] || g.nameEn, latencyMs: g.latencyMs }))}
+        selected={{ id: selectedGroup.id, short: SHORT_NAMES[selectedGroup.id] || selectedGroup.nameEn, latencyMs: selectedGroup.latencyMs }}
+      />
+
       {/* Live Interactive API Tester */}
-      <div className="panel p-4 bg-white space-y-4">
+      <div className="panel p-5 space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200">
           <div>
-            <div className="font-bold text-sm text-navy flex items-center gap-2">
+            <div className="section-title flex items-center gap-2">
               <Zap className="text-nama-teal" size={16} />
               {L("Live Interactive Adapter Tester", "المختبر التفاعلي لواجهات الربط الحية")}: {selectedGroup.nameEn}
             </div>
@@ -203,7 +212,7 @@ export default function Integrations() {
           <button
             onClick={runApiTest}
             disabled={testing}
-            className="btn-primary text-xs !bg-nama-teal hover:!bg-teal-700 disabled:opacity-50 flex items-center gap-1.5"
+            className="btn-primary text-xs !bg-nama-teal hover:!bg-brand-700 disabled:opacity-50 flex items-center gap-1.5"
           >
             <Send size={13} className={testing ? "animate-spin" : ""} />
             {testing ? L("Calling API...", "جاري الاستدعاء...") : L("Execute Test Payload", "تنفيذ طلب الاختبار")}

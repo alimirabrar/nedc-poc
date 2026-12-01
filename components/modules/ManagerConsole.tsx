@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Check, X, Clock, MessageSquare, AlertCircle, FilePlus, Search, ShieldCheck, UserCheck, CheckCircle2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { prettyDate } from "@/lib/nlp";
+import { ApprovalsCharts } from "@/components/charts/OpsCharts";
 
 export default function ManagerConsole() {
   const { L, lang, ledger, decide, cases, resolveCase, policies, addPolicy, persona } = useStore();
@@ -64,15 +65,15 @@ export default function ManagerConsole() {
   };
 
   return (
-    <div className="p-4 space-y-4 max-w-7xl mx-auto">
+    <div className="p-3 sm:p-5 space-y-5">
       {/* Top Banner */}
-      <div className="panel p-4 bg-gradient-to-r from-navy to-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="hero p-5 sm:p-7 text-white flex flex-col 2xl:flex-row justify-between items-start 2xl:items-center gap-5">
         <div>
-          <div className="text-base font-bold flex items-center gap-2">
-            <UserCheck className="text-nama-teal" size={20} />
+          <div className="text-lg sm:text-[22px] leading-tight font-semibold tracking-tight flex items-center gap-3">
+            <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-brand"><UserCheck size={21} /></span>
             {L("Manager Approvals & HR Service Delivery Console", "لوحة موافقات المدراء ومركز خدمات الموارد البشرية")}
           </div>
-          <div className="text-xs text-slate-300 mt-0.5">
+          <div className="text-[13px] text-white/60 mt-2 sm:ps-14 max-w-3xl">
             {L("Oracle Workflow (AME) Inbox, Escalated Case Desk & Governed Policy Knowledge Base", "صندوق معتمدي Oracle AME، مركز تذاكر الموارد وقاعدة المعرفة الموثوقة")}
           </div>
         </div>
@@ -80,7 +81,7 @@ export default function ManagerConsole() {
           <button
             onClick={() => setActiveTab("approvals")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeTab === "approvals" ? "bg-nama-teal text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              activeTab === "approvals" ? "bg-white text-navy shadow-sm" : "bg-white/[.06] text-white/75 hover:text-white hover:bg-white/10"
             }`}
           >
             {L("Manager Inbox", "صندوق الموافقات")} ({pendingApprovals.length})
@@ -88,7 +89,7 @@ export default function ManagerConsole() {
           <button
             onClick={() => setActiveTab("cases")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeTab === "cases" ? "bg-nama-teal text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              activeTab === "cases" ? "bg-white text-navy shadow-sm" : "bg-white/[.06] text-white/75 hover:text-white hover:bg-white/10"
             }`}
           >
             {L("HR Cases", "تذاكر الموارد")} ({cases.length})
@@ -96,7 +97,7 @@ export default function ManagerConsole() {
           <button
             onClick={() => setActiveTab("kb")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeTab === "kb" ? "bg-nama-teal text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              activeTab === "kb" ? "bg-white text-navy shadow-sm" : "bg-white/[.06] text-white/75 hover:text-white hover:bg-white/10"
             }`}
           >
             {L("Governed Policy KB", "إدارة سياسات الموارد")} ({policies.length})
@@ -107,8 +108,9 @@ export default function ManagerConsole() {
       {/* TAB 1: Approvals Inbox */}
       {activeTab === "approvals" && (
         <div className="space-y-4">
-          <div className="panel p-4 bg-white">
-            <div className="font-bold text-sm text-navy mb-3 flex items-center justify-between">
+          <ApprovalsCharts L={L} ledger={ledger} />
+          <div className="panel p-5">
+            <div className="section-title mb-3 flex items-center justify-between">
               <span>{L("Pending Approvals (Oracle AME Routing)", "المعاملات بانتظار الاعتماد (مسار Oracle AME)")}</span>
               <span className="chip bg-amber-50 text-amber-800 border border-amber-200">
                 {pendingApprovals.length} {L("pending action", "بانتظار الإجراء")}
@@ -125,7 +127,7 @@ export default function ManagerConsole() {
                 {pendingApprovals.map((item) => (
                   <div key={item.id} className="p-3.5 rounded-xl border border-amber-300 bg-amber-50/20 text-xs flex flex-col md:flex-row justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="chip bg-navy text-white font-mono text-[10px]">{item.id}</span>
                         <span className="text-slate-500 mono">{item.itemKey}</span>
                         <span className="font-bold text-slate-800">{lang === "ar" ? item.employeeNameAr : item.employeeName}</span>
@@ -166,8 +168,8 @@ export default function ManagerConsole() {
           </div>
 
           {/* History */}
-          <div className="panel p-4 bg-white">
-            <div className="font-bold text-sm text-navy mb-3">
+          <div className="panel p-5">
+            <div className="section-title mb-3">
               {L("Recent Approval History", "سجل الموافقات المكتملة حديثاً")}
             </div>
             <div className="space-y-2 text-xs">
@@ -189,10 +191,10 @@ export default function ManagerConsole() {
 
       {/* TAB 2: HR Case Desk */}
       {activeTab === "cases" && (
-        <div className="panel p-4 bg-white space-y-4">
+        <div className="panel p-5 space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-slate-200">
             <div>
-              <div className="font-bold text-sm text-navy">{L("HR Escalation & Grievance Case Desk (Sec 14.2)", "مكتب تصعيد الشكاوى والتظلمات (البند 14.2)")}</div>
+              <div className="section-title">{L("HR Escalation & Grievance Case Desk (Spec F.4)", "مكتب تصعيد الحالات للموارد البشرية (المواصفة F.4)")}</div>
               <div className="text-xs text-slate-500">{L("Cases escalated from AI conversation with context, transcript & sentiment handover", "التذاكر المصعدة آلياً مع نقل سياق المحادثة وتحليل المشاعر")}</div>
             </div>
           </div>
@@ -201,12 +203,12 @@ export default function ManagerConsole() {
             {cases.map((c) => (
               <div key={c.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="chip bg-navy text-white mono font-bold text-[10px]">{c.id}</span>
                     <span className="font-bold text-slate-800">{c.employeeName} ({c.employeeId})</span>
                     <span className="chip bg-rose-50 text-rose-700 border border-rose-200">{c.priority}</span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-slate-500">{L("Target SLA", "المهلة")}: {c.slaHours}h</span>
                     <span className={`chip ${c.status === "RESOLVED" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
                       {c.status}
@@ -266,10 +268,10 @@ export default function ManagerConsole() {
 
       {/* TAB 3: Governed HR Policy Knowledge Base */}
       {activeTab === "kb" && (
-        <div className="panel p-4 bg-white space-y-4">
+        <div className="panel p-5 space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-slate-200">
             <div>
-              <div className="font-bold text-sm text-navy">{L("Governed HR Knowledge Base Manager (RFP Sec 10 & 21.9)", "مدير قاعدة المعرفة الموثوقة لسياسات الموارد (البند 10 و 21.9)")}</div>
+              <div className="section-title">{L("Governed HR Knowledge Base Manager (RFP Sec 10 & 21.9)", "مدير قاعدة المعرفة الموثوقة لسياسات الموارد (البند 10 و 21.9)")}</div>
               <div className="text-xs text-slate-500">{L("Zero hallucination RAG index: All policies require version, effective date & named HR owner", "فهرس سياسات معتمد: كل وثيقة مقيدة بإصدار وتاريخ نفاذ ومالك محدد")}</div>
             </div>
             <button onClick={() => setShowDocModal(true)} className="btn-primary text-xs">
@@ -302,8 +304,8 @@ export default function ManagerConsole() {
 
           {/* New Document Modal */}
           {showDocModal && (
-            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="panel p-5 w-full max-w-lg bg-white space-y-3">
+            <div className="modal-backdrop">
+              <div className="modal p-6 w-full max-w-lg space-y-4">
                 <div className="flex justify-between items-center font-bold text-sm text-navy">
                   <span>{L("Index Governed Policy Document", "فهرسة وثيقة سياسة جديدة")}</span>
                   <button onClick={() => setShowDocModal(false)}><X size={16} /></button>
@@ -311,27 +313,27 @@ export default function ManagerConsole() {
                 <form onSubmit={handleCreatePolicy} className="space-y-2.5 text-xs">
                   <div>
                     <label className="font-semibold text-slate-600 block">{L("Document ID", "رمز الوثيقة")}</label>
-                    <input placeholder="NEDC-HR-POL-089" value={newDocId} onChange={(e) => setNewDocId(e.target.value)} required className="w-full border rounded p-1.5" />
+                    <input placeholder="NEDC-HR-POL-089" value={newDocId} onChange={(e) => setNewDocId(e.target.value)} required className="w-full border px-3 py-2 mt-1" />
                   </div>
                   <div>
                     <label className="font-semibold text-slate-600 block">{L("Title (English)", "عنوان السياسة بالإنجليزي")}</label>
-                    <input placeholder="Remote Work and Field Rotation Policy" value={newTitleEn} onChange={(e) => setNewTitleEn(e.target.value)} required className="w-full border rounded p-1.5" />
+                    <input placeholder="Remote Work and Field Rotation Policy" value={newTitleEn} onChange={(e) => setNewTitleEn(e.target.value)} required className="w-full border px-3 py-2 mt-1" />
                   </div>
                   <div>
                     <label className="font-semibold text-slate-600 block">{L("Title (Arabic)", "عنوان السياسة بالعربي")}</label>
-                    <input placeholder="سياسة العمل عن بعد والمناوبة الميدانية" value={newTitleAr} onChange={(e) => setNewTitleAr(e.target.value)} className="w-full border rounded p-1.5" />
+                    <input placeholder="سياسة العمل عن بعد والمناوبة الميدانية" value={newTitleAr} onChange={(e) => setNewTitleAr(e.target.value)} className="w-full border px-3 py-2 mt-1" />
                   </div>
                   <div>
                     <label className="font-semibold text-slate-600 block">{L("Named Policy Owner", "الجهة المالكة للسياسة")}</label>
-                    <input value={newOwner} onChange={(e) => setNewOwner(e.target.value)} className="w-full border rounded p-1.5" />
+                    <input value={newOwner} onChange={(e) => setNewOwner(e.target.value)} className="w-full border px-3 py-2 mt-1" />
                   </div>
                   <div>
                     <label className="font-semibold text-slate-600 block">{L("Search Keywords (comma separated)", "كلمات البحث الدلالية")}</label>
-                    <input placeholder="remote, work from home, rotation, مناوبة, عن بعد" value={newKeywords} onChange={(e) => setNewKeywords(e.target.value)} className="w-full border rounded p-1.5" />
+                    <input placeholder="remote, work from home, rotation, مناوبة, عن بعد" value={newKeywords} onChange={(e) => setNewKeywords(e.target.value)} className="w-full border px-3 py-2 mt-1" />
                   </div>
                   <div>
                     <label className="font-semibold text-slate-600 block">{L("Governed Policy Clause Text (English)", "نص بند السياسة المعتمد (إنجليزي)")}</label>
-                    <textarea rows={2} value={newAnswerEn} onChange={(e) => setNewAnswerEn(e.target.value)} required className="w-full border rounded p-1.5" />
+                    <textarea rows={2} value={newAnswerEn} onChange={(e) => setNewAnswerEn(e.target.value)} required className="w-full border px-3 py-2 mt-1" />
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
                     <button type="button" onClick={() => setShowDocModal(false)} className="btn-ghost">{L("Cancel", "إلغاء")}</button>

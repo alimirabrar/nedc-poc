@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { orchestrate } from "@/lib/orchestrator";
+import { getOracleConfig } from "@/lib/oracle-connector";
 import type { ChatRequestBody } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -20,10 +21,13 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
+  const oracle = getOracleConfig();
   return NextResponse.json({
     service: "NEDC AI Orchestrator",
     groqConfigured: Boolean(process.env.GROQ_API_KEY),
     model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
     fallback: "deterministic",
+    oracleMode: oracle.mode,
+    oracleHealthEndpoint: "/api/oracle/health",
   });
 }

@@ -3,10 +3,11 @@ import React, { useState } from "react";
 import { ShieldCheck, Lock, Server, FileText, Search, Activity, Cpu, CheckCircle2, AlertTriangle, ArrowRight } from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { ModuleId } from "@/lib/store";
+import { CompliancePosture, SiemCharts, LoadCurve } from "@/components/charts/OpsCharts";
 
 interface ComplianceReq {
-  id: string; // e.g., "1.1", "A.1"
-  category: "Mandatory Core (1.1–12.1)" | "Detailed Specs (A–L)";
+  id: string;
+  category: "Mandatory Req (1.1–12.1)" | "Scope Specs (A–L)" | "Evaluation & Commercial";
   titleEn: string;
   titleAr: string;
   section: string;
@@ -15,22 +16,22 @@ interface ComplianceReq {
 }
 
 const COMPLIANCE_ITEMS: ComplianceReq[] = [
-  { id: "1.1", category: "Mandatory Core (1.1–12.1)", titleEn: "Zero-core-modification architectural overlay on Oracle EBS HRMS", titleAr: "طبقة معمارية دون تعديل نواة نظام Oracle EBS", section: "Sec 1.1", targetModule: "ess", proofNote: "Proved in Live X-Ray Layer 8 & Payload Inspector: No direct DB table writes" },
-  { id: "1.2", category: "Mandatory Core (1.1–12.1)", titleEn: "Logically decoupled conversational AI with OIC & ISG integration", titleAr: "ذكاء اصطناعي محادثاتي مفصول منطقياً مع OIC و ISG", section: "Sec 1.2", targetModule: "integrations", proofNote: "Proved in 6-System Integration Hub with mTLS & SOAP/REST adapters" },
-  { id: "2.1", category: "Mandatory Core (1.1–12.1)", titleEn: "Strict adherence to Oman Personal Data Protection Law (PDPL)", titleAr: "الامتثال الصارم لقانون حماية البيانات الشخصية العُماني", section: "Sec 2.1", targetModule: "compliance", proofNote: "10-Control Matrix & automated cross-employee PII masking engine" },
-  { id: "3.1", category: "Mandatory Core (1.1–12.1)", titleEn: "Oman In-Country Data Residency & Sovereign Cloud Hosting", titleAr: "الاستضافة السيادية للبيانات داخل سلطنة عُمان", section: "Sec 3.1", targetModule: "compliance", proofNote: "Verified OM-MCT-1 hosting topology with RPO ≤ 1hr / RTO ≤ 4hrs" },
-  { id: "8.4", category: "Mandatory Core (1.1–12.1)", titleEn: "Deterministic 12 HR Business Services tool-calling execution", titleAr: "تنفيذ حتمي لـ 12 خدمة أعمال وفق كراس الشروط", section: "Sec 8.4", targetModule: "ess", proofNote: "Groq tool definition schema matching exact Section 8.4 business services" },
-  { id: "9.3", category: "Mandatory Core (1.1–12.1)", titleEn: "28-Step Guided Transaction State Machine with explicit confirmation", titleAr: "آلة حالات من 28 خطوة مع اشتراط التأكيد الصريح", section: "Sec 9.3", targetModule: "ess", proofNote: "Interactive Confirmation Card: zero state commit until explicit button click" },
-  { id: "10.2", category: "Mandatory Core (1.1–12.1)", titleEn: "Governed HR Policy RAG with mandatory document citation & version", titleAr: "استرجاع سياسات موثوق مع إلزامية توثيق رقم الوثيقة وتاريخ النفاذ", section: "Sec 10.2", targetModule: "manager", proofNote: "Citation cards displaying docId, version, effective date and named HR owner" },
-  { id: "12.1", category: "Mandatory Core (1.1–12.1)", titleEn: "Full 10-Stage Employee Lifecycle Automation Pipeline", titleAr: "أتمتة المراحل العشر لدورة حياة الموظف بالكامل", section: "Sec 12.1", targetModule: "lifecycle", proofNote: "10-Stage interactive pipeline with Release-1 prioritization and simulation" },
-  { id: "13.6", category: "Mandatory Core (1.1–12.1)", titleEn: "4-Role Tailored Predictive & Operational Analytics Dashboards", titleAr: "لوحات تحليلات تنبؤية وتشغيلية مخصصة لـ 4 أدوار وظيفية", section: "Sec 13.6", targetModule: "analytics", proofNote: "Employee, Line Manager, HR Operations, and Executive role-based views" },
-  { id: "13.9", category: "Mandatory Core (1.1–12.1)", titleEn: "Human-in-the-Loop governance: Prohibited from automated job termination", titleAr: "حوكمة الرقابة البشرية: حظر اتخاذ قرارات الفصل أو خفض الأجور آلياً", section: "Sec 13.9", targetModule: "analytics", proofNote: "13-Step Model Governance charter with decision-support only mandate" },
-  { id: "14.1", category: "Mandatory Core (1.1–12.1)", titleEn: "Arabic-enabled competency matrix & 1-click Oracle OLM enrolment", titleAr: "مصفوفة الكفاءات باللغة العربية والتسجيل المباشر في OLM", section: "Sec 14.1", targetModule: "learning", proofNote: "Personalized course suggestions by grade with direct OTA booking API" },
-  { id: "14.2", category: "Mandatory Core (1.1–12.1)", titleEn: "Seamless HR Agent Escalation with bilingual transcript handover", titleAr: "تصعيد سلس للموارد البشرية مع نقل سياق المحادثة وتحليل المشاعر", section: "Sec 14.2", targetModule: "manager", proofNote: "HR Case desk with SLA timer, sentiment analysis, and full transcript" },
-  { id: "15.1", category: "Mandatory Core (1.1–12.1)", titleEn: "Cross-system ecosystem integration (Finance Advances & Fleet)", titleAr: "التكامل المشترك مع الأنظمة المالية وأسطول المركبات", section: "Sec 15.1", targetModule: "integrations", proofNote: "Real-time queries to NEDC AP Advances and 4x4 Land Cruiser dispatch" },
-  { id: "18.3", category: "Mandatory Core (1.1–12.1)", titleEn: "Real-time SIEM Audit Log stream with Correlation ID & PDPL flags", titleAr: "بث حي لسجلات SIEM مع معرّف التتبع ومؤشرات الخصوصية", section: "Sec 18.3", targetModule: "compliance", proofNote: "Live immutable audit stream displaying CORR-NEDC-... on every action" },
-  { id: "22.1", category: "Mandatory Core (1.1–12.1)", titleEn: "1,300 Concurrent User Scalability (< 3s query / < 5s transaction)", titleAr: "استيعاب 1300 مستخدم متزامن (استجابة < 3ث للاستعلام / < 5ث للمعاملة)", section: "Sec 22.1", targetModule: "compliance", proofNote: "Interactive load stress simulator proving SLA under 1.5x peak load (1,950 users)" },
-  { id: "37.1", category: "Mandatory Core (1.1–12.1)", titleEn: "8 Mandatory Tender Demonstration Scenarios (RFP Page 89)", titleAr: "سيناريوهات العرض العملي الثمانية الإلزامية (صفحة 89)", section: "Sec 37", targetModule: "ess", proofNote: "Dedicated 1-click scenario rail on top of conversational workspace" },
+  { id: "1.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Non-intrusive intelligent AI overlay on Oracle EBS HRMS without core modifications", titleAr: "طبقة ذكاء اصطناعي غير متطفلة فوق Oracle EBS HRMS دون تعديل النواة", section: "Req 1.1", targetModule: "ess", proofNote: "Proved in Live X-Ray Layer 8 & Payload Inspector: Zero core EBS modifications" },
+  { id: "1.2", category: "Mandatory Req (1.1–12.1)", titleEn: "Secure bi-directional integration via REST/SOAP, OIC or equivalent approved methods", titleAr: "تكامل ثنائي الاتجاه وآمن عبر REST/SOAP و Oracle Integration Cloud", section: "Req 1.2 · Spec B", targetModule: "integrations", proofNote: "Proved in Integrations Hub & /api/oracle/health (OIC/ISG/DB modes)" },
+  { id: "2.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Arabic & English conversational interface (text/voice), Omani dialect & seamless switching", titleAr: "واجهة محادثة بالعربية والإنجليزية (نص/صوت) مع دعم اللهجة العُمانية والتبديل السلس", section: "Req 2.1 · Spec F.2", targetModule: "ess", proofNote: "Bilingual RTL/LTR portal, Web Speech API (ar-OM / en-US), Scenario 1" },
+  { id: "2.4", category: "Mandatory Req (1.1–12.1)", titleEn: "Continuous learning / feedback mechanisms under controlled governance", titleAr: "آليات التعلم المستمر والتغذية الراجعة تحت حوكمة منضبطة", section: "Req 2.4", targetModule: "analytics", proofNote: "Unresolved Query & Continuous Learning Loop in HR Operations Analytics" },
+  { id: "3.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Real-time retrieval: leave, payroll/payslips, records, benefits & company policies", titleAr: "استرجاع فوري من Oracle EBS: الإجازات، الرواتب، السجلات، المزايا والسياسات", section: "Req 3.1–3.2 · Spec F.3", targetModule: "ess", proofNote: "Sourced directly from authoritative Oracle EBS HRMS system of record" },
+  { id: "4.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Self-service transactions (leave, profile updates) with native EBS rules, AME approvals & audit", titleAr: "معاملات الخدمة الذاتية (الإجازات وتحديث البيانات) بنفس قواعد واعتمادات Oracle EBS", section: "Req 4.1–4.3", targetModule: "manager", proofNote: "Explicit confirmation card -> Oracle AME approval inbox -> instant notification" },
+  { id: "5.1", category: "Mandatory Req (1.1–12.1)", titleEn: "End-to-end automation across full employee lifecycle (recruitment to retirement)", titleAr: "أتمتة شاملة لعمليات الموارد البشرية عبر دورة حياة الموظف (التوظيف حتى التقاعد)", section: "Req 5.1–5.2", targetModule: "lifecycle", proofNote: "10-stage Recruitment-to-Retirement lifecycle automation pipeline" },
+  { id: "6.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Predictive analytics & role-based dashboards (leave trends, attrition risk, workforce insights)", titleAr: "تحليلات تنبؤية ولوحات تقارير محكومة قائمة على الأدوار (المتطلب 6.1–6.3)", section: "Req 6.1–6.3 · Spec C, D, G", targetModule: "analytics", proofNote: "4-Role dashboards, KPI goal alignment, sentiment & workforce insights" },
+  { id: "7.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Enterprise security, encryption, full audit logging, RBAC/ABAC & segregation of duties", titleAr: "أمن مؤسسي، تشفير، تدقيق كامل، وصلاحيات RBAC متوافقة مع Oracle EBS", section: "Req 7.1–7.4 · Spec H, L", targetModule: "compliance", proofNote: "Live SIEM stream with Correlation ID, PDPL PII masking & pre-LLM guardrails" },
+  { id: "9.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Complete in-country hosting within the Sultanate of Oman (on-prem NEDC or Oman cloud)", titleAr: "استضافة كاملة داخل سلطنة عُمان (مقر NEDC أو سحابة عُمانية) مع النسخ الاحتياطي والتعافي", section: "Req 9.1–9.3 · Spec A.5, H.2", targetModule: "compliance", proofNote: "In-Country Topology tab: Oman Sovereign Primary + DR & PDPL boundary" },
+  { id: "10.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Minimum ~1,300 concurrent/active employees at go-live with horizontal scalability", titleAr: "دعم ما لا يقل عن ~1,300 موظف متزامن/نشط عند الإطلاق مع قابلية التوسع الأفقي", section: "Req 10.1–10.3", targetModule: "compliance", proofNote: "1,300-User Scalability & SLA Simulator in Compliance module" },
+  { id: "11.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Documentation, training, ITSM monitoring & 3 years local Oman support (BOQ Item 2)", titleAr: "التوثيق والتدريب ونقل المعرفة والدعم المحلي في عُمان لمدة 3 سنوات (جدول الكميات)", section: "Req 11.1–11.3 · Spec I, K · BOQ", targetModule: "compliance", proofNote: "6-month delivery, 90-day defects liability, 3-year local support model" },
+  { id: "12.1", category: "Mandatory Req (1.1–12.1)", titleEn: "Mandatory Live Demo / POC against NEDC business scenarios (3% Technical Weight)", titleAr: "عرض عملي إلزامي (POC) لسيناريوهات نماء (وزن 3% من التقييم الفني)", section: "Req 12.1 · Sec 22.0", targetModule: "ess", proofNote: "8 one-click POC scenarios in AI Self-Service Workspace" },
+  { id: "B.1–B.7", category: "Scope Specs (A–L)", titleEn: "Integrations: Oracle HRMS, Finance, Admin, IAM, Payroll/Leave, Travel/Fleet & bi-directional sync", titleAr: "التكامل: Oracle HRMS، المالية، الإدارية، الهوية، الرواتب، السفر والأسطول والمزامنة الفورية", section: "Spec B.1–B.7", targetModule: "integrations", proofNote: "6 mandatory system groups with interactive REST/SOAP adapter tester" },
+  { id: "E.1–E.4", category: "Scope Specs (A–L)", titleEn: "Training & Development: AI recommendations, profile linking, Arabic portal & competency analytics", titleAr: "التدريب والتطوير: توصيات ذكية، ربط بملف الموظف، بوابة عربية وتحليل الكفاءات", section: "Spec E.1–E.4", targetModule: "learning", proofNote: "Arabic-enabled Learning & Competency Portal with 1-click OLM enrolment" },
+  { id: "L.24h", category: "Scope Specs (A–L)", titleEn: "Cybersecurity: 24-hour incident reporting, no audit tampering, Oman residency & right to audit", titleAr: "الأمن السيبراني: الإبلاغ خلال 24 ساعة، حماية السجلات، السيادة وحق التدقيق", section: "Spec L (Cybersecurity)", targetModule: "compliance", proofNote: "Immutable SIEM audit trail & PDPL guardrail enforcement" },
 ];
 
 export default function Compliance() {
@@ -47,24 +48,24 @@ export default function Compliance() {
   );
 
   return (
-    <div className="p-4 space-y-4 max-w-7xl mx-auto">
+    <div className="p-3 sm:p-5 space-y-5">
       {/* Top Banner */}
-      <div className="panel p-4 bg-gradient-to-r from-navy to-slate-900 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+      <div className="hero p-5 sm:p-7 text-white flex flex-col 2xl:flex-row justify-between items-start 2xl:items-center gap-5">
         <div>
-          <div className="text-base font-bold flex items-center gap-2">
-            <ShieldCheck className="text-nama-teal" size={20} />
+          <div className="text-lg sm:text-[22px] leading-tight font-semibold tracking-tight flex items-center gap-3">
+            <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-brand"><ShieldCheck size={21} /></span>
             {L("Oman PDPL, SIEM Audit, 1,300-User Scalability & RFP Compliance Matrix", "الامتثال لقانون حماية البيانات العُماني، سجلات SIEM، ومصفوفة متطلبات المناقصة")}
           </div>
-          <div className="text-xs text-slate-300 mt-0.5">
-            {L("RFP Reference NEDC-2026-146 · 32 Mandatory Requirements & 94 Detailed Technical Specs", "مرجع المناقصة NEDC-2026-146 · ٣٢ شرطاً إلزامياً و ٩٤ مواصفة فنية تفصيلية")}
+          <div className="text-[13px] text-white/60 mt-2 sm:ps-14 max-w-3xl">
+            {L("Tender NEDC/2026/146 · Mandatory Technical Requirements (1.1–12.1) & Scope Specs (A–L) · 50% Tech / 50% Fin", "المناقصة NEDC/2026/146 · المتطلبات الفنية الإلزامية (1.1–12.1) والمواصفات (A–L) · 50% فني / 50% مالي")}
           </div>
         </div>
 
-        <div className="flex bg-slate-800 p-1 rounded-xl text-xs gap-1">
+        <div className="segmented text-xs shrink-0">
           <button
             onClick={() => setActiveTab("matrix")}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-              activeTab === "matrix" ? "bg-nama-teal text-white" : "text-slate-300 hover:text-white"
+              activeTab === "matrix" ? "bg-white text-navy shadow-sm" : "text-white/70 hover:text-white hover:bg-white/10"
             }`}
           >
             {L("Compliance Drawer", "مصفوفة الامتثال")}
@@ -72,7 +73,7 @@ export default function Compliance() {
           <button
             onClick={() => setActiveTab("siem")}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-              activeTab === "siem" ? "bg-nama-teal text-white" : "text-slate-300 hover:text-white"
+              activeTab === "siem" ? "bg-white text-navy shadow-sm" : "text-white/70 hover:text-white hover:bg-white/10"
             }`}
           >
             {L("Live SIEM Stream", "بث سجلات SIEM")} ({logs.length})
@@ -80,7 +81,7 @@ export default function Compliance() {
           <button
             onClick={() => setActiveTab("topology")}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-              activeTab === "topology" ? "bg-nama-teal text-white" : "text-slate-300 hover:text-white"
+              activeTab === "topology" ? "bg-white text-navy shadow-sm" : "text-white/70 hover:text-white hover:bg-white/10"
             }`}
           >
             {L("In-Country Topology", "البنية السيادية بعُمان")}
@@ -88,7 +89,7 @@ export default function Compliance() {
           <button
             onClick={() => setActiveTab("load")}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-              activeTab === "load" ? "bg-nama-teal text-white" : "text-slate-300 hover:text-white"
+              activeTab === "load" ? "bg-white text-navy shadow-sm" : "text-white/70 hover:text-white hover:bg-white/10"
             }`}
           >
             {L("1,300-User Load Simulator", "محاكي ضغط 1300 مستخدم")}
@@ -96,13 +97,15 @@ export default function Compliance() {
         </div>
       </div>
 
+      {activeTab === "matrix" && <CompliancePosture L={L} />}
+
       {/* TAB 1: 126-Point RFP Compliance Drawer */}
       {activeTab === "matrix" && (
-        <div className="panel p-4 bg-white space-y-4">
+        <div className="panel p-5 space-y-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-200">
             <div>
-              <div className="font-bold text-sm text-navy">{L("126-Point RFP Traceability Matrix (Sec 36)", "مصفوفة تتبع متطلبات كراس الشروط الـ 126 بنداً (البند 36)")}</div>
-              <div className="text-xs text-slate-500">{L("Click 'Jump to Feature Proof' to directly inspect the live implemented capability in the workspace", "اضغط على 'معاينة الإثبات الحي' للانتقال مباشرة للميزة المطبقة في النظام")}</div>
+              <div className="section-title">{L("Tender Traceability Matrix (NEDC/2026/146)", "مصفوفة تتبع متطلبات المناقصة (NEDC/2026/146)")}</div>
+              <div className="text-xs text-slate-500">{L("Mapped to Mandatory Technical Requirements (1.1–12.1) and Scope of Work Specs (A–L)", "مربوطة بالمتطلبات الفنية الإلزامية (1.1–12.1) ومواصفات نطاق العمل (A–L)")}</div>
             </div>
             <div className="relative w-full sm:w-64">
               <Search className="absolute start-2.5 top-2 text-slate-400" size={14} />
@@ -120,10 +123,10 @@ export default function Compliance() {
             {filteredItems.map((item) => (
               <div
                 key={item.id}
-                className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/80 transition flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs"
+                className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-card transition flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs"
               >
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="chip bg-navy text-white mono font-bold text-[10px]">Req {item.id}</span>
                     <span className="chip bg-emerald-100 text-emerald-800 text-[10px] font-semibold">{item.section}</span>
                     <span className="text-slate-400 text-[10px]">{item.category}</span>
@@ -131,14 +134,14 @@ export default function Compliance() {
                   <div className="font-bold text-slate-800 text-sm">
                     {lang === "ar" ? item.titleAr : item.titleEn}
                   </div>
-                  <div className="text-[11px] text-teal-800 bg-teal-50/80 px-2 py-0.5 rounded border border-teal-200/60 inline-block">
+                  <div className="text-[11px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md ring-1 ring-inset ring-emerald-200/70 inline-block">
                     ✓ {L("Proof Mandate", "الإثبات الحي")}: {item.proofNote}
                   </div>
                 </div>
 
                 <button
                   onClick={() => jump(item.targetModule)}
-                  className="btn-primary text-xs shrink-0 flex items-center gap-1 shadow-xs"
+                  className="btn-ghost text-xs shrink-0 flex items-center gap-1 !text-brand-700 hover:!border-brand-300 hover:!bg-brand-50"
                 >
                   {L("Jump to Feature Proof", "معاينة الإثبات الحي")} <ArrowRight size={13} />
                 </button>
@@ -149,11 +152,12 @@ export default function Compliance() {
       )}
 
       {/* TAB 2: Live SIEM & Audit Log Stream */}
+      {activeTab === "siem" && <SiemCharts L={L} logs={logs} />}
       {activeTab === "siem" && (
-        <div className="panel p-4 bg-white space-y-4">
+        <div className="panel p-5 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-200">
             <div>
-              <div className="font-bold text-sm text-navy">{L("Live SIEM & Immutable Audit Log Stream (RFP Sec 18 & Spec H.4)", "البث الحي لسجلات الأمن والرقابة SIEM (البند 18 والمواصفة H.4)")}</div>
+              <div className="section-title">{L("Live SIEM & Immutable Audit Log Stream (Req 7.2 · Spec H.4, L)", "البث الحي لسجلات الأمن والتدقيق SIEM (المتطلب 7.2 · H.4, L)")}</div>
               <div className="text-xs text-slate-500">{L("Every query, API call, confirmation and guardrail trigger is immutably logged with Correlation ID", "توثيق فوري لكافة الاستفسارات ومسارات التحقق مع التتبع الموحد وحجب البيانات")}</div>
             </div>
             <span className="chip bg-slate-900 text-emerald-400 mono text-xs px-2.5 py-1">
@@ -165,9 +169,9 @@ export default function Compliance() {
             {logs.map((log) => (
               <div key={log.id} className="p-2 rounded bg-slate-900/80 border border-slate-800/80 flex flex-col sm:flex-row justify-between gap-1 text-slate-300">
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-slate-500 text-[10px]">{new Date(log.ts).toISOString()}</span>
-                    <span className="text-nama-teal font-bold">{log.correlationId}</span>
+                    <span className="text-white font-semibold">{log.correlationId}</span>
                     <span className={`chip text-[9px] ${
                       log.severity === "CRITICAL" || log.severity === "HIGH" ? "bg-rose-950 text-rose-300 border border-rose-800" :
                       log.severity === "MEDIUM" ? "bg-amber-950 text-amber-300 border border-amber-800" :
@@ -181,7 +185,7 @@ export default function Compliance() {
                   <div className="text-[10px] text-slate-400">Endpoint: {log.endpoint} · Category: {log.category}</div>
                 </div>
                 <div className="text-end shrink-0">
-                  <span className="chip bg-slate-800 text-teal-300 text-[10px]">PDPL: {log.pdpl}</span>
+                  <span className="chip bg-slate-800 text-emerald-300 text-[10px]">PDPL: {log.pdpl}</span>
                 </div>
               </div>
             ))}
@@ -191,14 +195,14 @@ export default function Compliance() {
 
       {/* TAB 3: Oman In-Country Hosting Topology */}
       {activeTab === "topology" && (
-        <div className="panel p-4 bg-white space-y-4">
-          <div className="font-bold text-sm text-navy pb-2 border-b border-slate-200">
+        <div className="panel p-5 space-y-4">
+          <div className="section-title pb-2 border-b border-slate-200">
             {L("Oman In-Country Hosting Topology & Disaster Recovery (Sec 19 & 21)", "البنية التحتية للاستضافة داخل سلطنة عُمان وخطة التعافي (البند 19 و 21)")}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             {/* Primary Site */}
-            <div className="p-4 rounded-xl border border-teal-200 bg-teal-50/30 space-y-3">
+            <div className="p-4 rounded-xl border border-brand-200 bg-brand-50/30 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-navy text-sm flex items-center gap-1.5">
                   <Server className="text-nama-teal" size={16} />
@@ -238,10 +242,10 @@ export default function Compliance() {
 
       {/* TAB 4: 1,300-User Load & SLA Simulator */}
       {activeTab === "load" && (
-        <div className="panel p-4 bg-white space-y-4">
+        <div className="panel p-5 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-200">
             <div>
-              <div className="font-bold text-sm text-navy">{L("1,300 Concurrent User Scalability & SLA Simulator (Sec 22)", "محاكي ضغط 1300 مستخدم متزامن ومطابقة اتفاقية الخدمة (البند 22)")}</div>
+              <div className="section-title">{L("1,300 Concurrent User Scalability & SLA Simulator (Sec 22)", "محاكي ضغط 1300 مستخدم متزامن ومطابقة اتفاقية الخدمة (البند 22)")}</div>
               <div className="text-xs text-slate-500">{L("Simulates peak morning self-service concurrency across Muscat, Sohar, and rural grids", "محاكاة ذروة الاستخدام الصباحية لكافة مهندسي وموظفي شبكات التوزيع")}</div>
             </div>
             <span className="chip bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
@@ -275,7 +279,7 @@ export default function Compliance() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2">
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
               <div className="text-slate-500">{L("Data Query Latency (SLA < 3s)", "سرعة استرجاع البيانات (الهدف < 3ث)")}</div>
-              <div className="text-2xl font-black text-emerald-600 mt-1">
+              <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-emerald-600 mt-1">
                 {(0.35 + (simUsers / 1300) * 0.45).toFixed(2)}s
               </div>
               <div className="text-[10px] text-emerald-700 mt-1">100% within RFP SLA</div>
@@ -283,18 +287,20 @@ export default function Compliance() {
 
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
               <div className="text-slate-500">{L("EBS Transaction Commit (SLA < 5s)", "تنفيذ معاملات EBS (الهدف < 5ث)")}</div>
-              <div className="text-2xl font-black text-nama-teal mt-1">
+              <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-navy mt-1">
                 {(0.75 + (simUsers / 1300) * 0.85).toFixed(2)}s
               </div>
-              <div className="text-[10px] text-nama-teal mt-1">AME Routing & OIC Queue OK</div>
+              <div className="text-[10px] text-emerald-700 mt-1">AME Routing & OIC Queue OK</div>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
               <div className="text-slate-500">{L("API Gateway Error Rate", "نسبة خطأ بوابة الواجهات")}</div>
-              <div className="text-2xl font-black text-navy mt-1">0.00%</div>
+              <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-navy mt-1">0.00%</div>
               <div className="text-[10px] text-slate-500 mt-1">Autoscaling 2 → 8 Pods</div>
             </div>
           </div>
+
+          <LoadCurve L={L} simUsers={simUsers} />
         </div>
       )}
     </div>

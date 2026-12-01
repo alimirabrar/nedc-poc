@@ -19,11 +19,11 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
     case "leaveBalance": {
       const { balances, asOf, pendingDaysInWorkflow } = card.data;
       return (
-        <div className="panel p-4 my-2 border-teal-200 bg-gradient-to-br from-white to-teal-50/30">
+        <div className="panel p-4 my-2 border-brand-200 bg-gradient-to-br from-white to-brand-50/30">
           <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Calendar className="text-nama-teal" size={18} />
-              <span className="font-bold text-sm text-navy">{L("Oracle EBS Accrual Balances", "أرصدة الإجازات من Oracle EBS")}</span>
+              <span className="section-title">{L("Oracle EBS Accrual Balances", "أرصدة الإجازات من Oracle EBS")}</span>
             </div>
             <span className="text-[11px] mono text-slate-500">{L("As of", "كما في")} {asOf}</span>
           </div>
@@ -75,18 +75,18 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
     case "payslip": {
       const p = card.data;
       return (
-        <div className="panel p-4 my-2 border-teal-300 bg-white shadow-sm">
+        <div className="panel p-4 my-2 border-brand-300 bg-white shadow-sm">
           <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <DollarSign className="text-nama-emerald" size={18} />
               <div>
-                <span className="font-bold text-sm text-navy">{L("Oracle Payroll Payslip Archive", "أرشيف كشف الراتب - Oracle Payroll")}</span>
+                <span className="section-title">{L("Oracle Payroll Payslip Archive", "أرشيف كشف الراتب - Oracle Payroll")}</span>
                 <span className="text-[11px] text-slate-500 block">{lang === "ar" ? p.periodAr : p.period} · {p.archiveRef}</span>
               </div>
             </div>
             <div className="text-end">
               <span className="text-xs text-slate-500 block">{L("Net Pay", "صافي الراتب")}</span>
-              <span className="text-lg font-black text-nama-emerald">OMR {fmtOMR(p.net)}</span>
+              <span className="text-lg font-bold tracking-tight tabular-nums text-nama-emerald">OMR {fmtOMR(p.net)}</span>
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -151,7 +151,7 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
       const { plans } = card.data;
       return (
         <div className="panel p-4 my-2 border-slate-200">
-          <div className="font-bold text-sm text-navy pb-2 mb-2 border-b border-slate-200 flex items-center gap-2">
+          <div className="section-title pb-2 mb-2 border-b border-slate-200 flex items-center gap-2">
             <Building className="text-nama-teal" size={18} />
             <span>{L("Oracle Advanced Benefits (OAB) Enrolments", "مزايا الموظف (Oracle OAB)")}</span>
           </div>
@@ -173,10 +173,10 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
     case "citation": {
       const c = card.data;
       return (
-        <div className="panel p-3.5 my-2 border-teal-300 bg-teal-50/40">
+        <div className="panel p-3.5 my-2 border-brand-300 bg-brand-50/40">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="chip bg-teal-600 text-white font-mono text-[10px]">{c.docId} {c.version}</span>
-            <span className="text-[11px] text-teal-800 font-semibold">{L("Confidence", "نسبة التطابق")}: {c.confidence}%</span>
+            <span className="chip bg-brand-600 text-white font-mono text-[10px]">{c.docId} {c.version}</span>
+            <span className="text-[11px] text-brand-800 font-semibold">{L("Confidence", "نسبة التطابق")}: {c.confidence}%</span>
           </div>
           <div className="text-xs font-bold text-slate-900 mb-1">{lang === "ar" ? c.titleAr : c.title}</div>
           <div className="text-[11px] text-slate-600 mb-2 flex items-center gap-2 flex-wrap">
@@ -186,7 +186,7 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
             <span>•</span>
             <span>{L("Owner", "المالك")}: {lang === "ar" ? c.ownerAr : c.owner}</span>
           </div>
-          <div className="p-2 bg-white rounded-lg border border-teal-100 text-xs text-slate-700 leading-relaxed font-sans italic">
+          <div className="p-2 bg-white rounded-lg border border-brand-100 text-xs text-slate-700 leading-relaxed font-sans italic">
             "{c.passage}"
           </div>
         </div>
@@ -199,9 +199,9 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
       return (
         <div className={`panel p-4 my-2 border-2 ${isPending ? "border-amber-400 bg-amber-50/20" : card.state === "confirmed" ? "border-emerald-500 bg-emerald-50/30" : "border-slate-300 opacity-60"}`}>
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Calendar className="text-nama-amber" size={18} />
-              <span className="font-bold text-sm text-navy">{L("SSHR Transaction Draft — Awaiting Explicit Confirmation", "مسودة معاملة الخدمة الذاتية — بانتظار التأكيد الصريح")}</span>
+              <span className="section-title">{L("SSHR Transaction Draft — Awaiting Explicit Confirmation", "مسودة معاملة الخدمة الذاتية — بانتظار التأكيد الصريح")}</span>
             </div>
             <span className={`chip ${isPending ? "bg-amber-100 text-amber-800" : card.state === "confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
               {isPending ? L("Pending Confirmation", "بانتظار التأكيد") : card.state === "confirmed" ? L("Committed to AME", "تم الإرسال لـ AME") : L("Cancelled", "ملغى")}
@@ -227,7 +227,7 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
               <button onClick={() => cancelCard(msgId, idx)} className="btn-ghost text-xs">
                 {L("Modify / Discard", "تعديل / إلغاء")}
               </button>
-              <button onClick={() => confirmCard(msgId, idx)} className="btn-primary text-xs !bg-nama-teal hover:!bg-teal-700 shadow-sm">
+              <button onClick={() => confirmCard(msgId, idx)} className="btn-primary text-xs !bg-nama-teal hover:!bg-brand-700 shadow-sm">
                 <CheckCircle2 size={14} />
                 {L("Confirm & Submit to Oracle EBS SSHR/AME", "تأكيد وإرسال إلى Oracle EBS SSHR/AME")}
               </button>
@@ -252,9 +252,9 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
       return (
         <div className={`panel p-4 my-2 border-2 ${isPending ? "border-amber-400 bg-amber-50/20" : card.state === "confirmed" ? "border-emerald-500 bg-emerald-50/30" : "border-slate-300 opacity-60"}`}>
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <UserCheck className="text-nama-amber" size={18} />
-              <span className="font-bold text-sm text-navy">{L("Profile Update Request — Explicit Confirmation", "طلب تحديث البيانات — تأكيد صريح")}</span>
+              <span className="section-title">{L("Profile Update Request — Explicit Confirmation", "طلب تحديث البيانات — تأكيد صريح")}</span>
             </div>
             <span className="chip bg-amber-100 text-amber-800">{L("Pending", "بانتظار التأكيد")}</span>
           </div>
@@ -279,7 +279,7 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
               <button onClick={() => cancelCard(msgId, idx)} className="btn-ghost text-xs">
                 {L("Modify", "تعديل")}
               </button>
-              <button onClick={() => confirmCard(msgId, idx)} className="btn-primary text-xs !bg-nama-teal hover:!bg-teal-700">
+              <button onClick={() => confirmCard(msgId, idx)} className="btn-primary text-xs !bg-nama-teal hover:!bg-brand-700">
                 <CheckCircle2 size={14} />
                 {L("Confirm & Route to Oracle AME", "تأكيد والتحويل إلى Oracle AME")}
               </button>
@@ -369,7 +369,7 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
       const { items } = card.data;
       return (
         <div className="panel p-3.5 my-2 border-slate-200">
-          <div className="font-bold text-sm text-navy pb-2 mb-2 border-b border-slate-200 flex items-center gap-2">
+          <div className="section-title pb-2 mb-2 border-b border-slate-200 flex items-center gap-2">
             <DollarSign className="text-nama-teal" size={16} />
             <span>{L("NEDC Financial System (Salary Advances & Loans)", "النظام المالي لنماء (السلف والقروض)")}</span>
           </div>
@@ -393,7 +393,7 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
       const { items } = card.data;
       return (
         <div className="panel p-3.5 my-2 border-slate-200">
-          <div className="font-bold text-sm text-navy pb-2 mb-2 border-b border-slate-200 flex items-center gap-2">
+          <div className="section-title pb-2 mb-2 border-b border-slate-200 flex items-center gap-2">
             <Building className="text-nama-teal" size={16} />
             <span>{L("NEDC Travel & 4x4 Fleet Management", "إدارة أسطول المركبات والمهام الرسمية")}</span>
           </div>
@@ -414,7 +414,7 @@ export default function CardRenderer({ card, msgId, idx }: CardRendererProps) {
       const { items } = card.data;
       return (
         <div className="panel p-3.5 my-2 border-slate-200">
-          <div className="font-bold text-sm text-navy pb-2 mb-2 border-b border-slate-200">
+          <div className="section-title pb-2 mb-2 border-b border-slate-200">
             {L("My Transactions in Oracle Workflow", "معاملاتي في مسار موافقات Oracle")}
           </div>
           {items.length === 0 ? (

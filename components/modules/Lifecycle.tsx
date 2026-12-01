@@ -1,7 +1,12 @@
 "use client";
-import React, { useState } from "react";
-import { Workflow, Play, CheckCircle2, ChevronRight, Layers, ArrowRight, Clock, Award, ShieldAlert } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import {
+  ResponsiveContainer, ScatterChart, Scatter, ZAxis, BarChart, Bar, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ReferenceArea, LabelList,
+} from "recharts";
+import { Workflow, Play, CheckCircle2, Award, Clock, Timer, TrendingDown, Users, Zap, ShieldCheck, Sparkles, Layers } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { CHART, SERIES, axisProps, ChartTooltip, Legend, ChartHeader, ClientOnly, CountUp, RadialGauge } from "@/components/charts/Charts";
 
 interface Stage {
   id: number;
@@ -190,210 +195,439 @@ const STAGES: Stage[] = [
   },
 ];
 
+/* ---------- Demo effort model (illustrative POC figures) ----------
+ * annualTx  : requests per year across NEDC
+ * minsManual: average handling minutes per request today (HR + employee + manager)
+ * minsAuto  : average minutes per request once the stage is automated
+ */
+const METRICS: Record<number, { shortEn: string; shortAr: string; annualTx: number; minsManual: number; minsAuto: number }> = {
+  1: { shortEn: "Recruit", shortAr: "التوظيف", annualTx: 5200, minsManual: 35, minsAuto: 6 },
+  2: { shortEn: "Onboard", shortAr: "التهيئة", annualTx: 640, minsManual: 240, minsAuto: 40 },
+  3: { shortEn: "Admin", shortAr: "الشؤون", annualTx: 9800, minsManual: 45, minsAuto: 3 },
+  4: { shortEn: "Leave", shortAr: "الإجازات", annualTx: 14200, minsManual: 25, minsAuto: 2 },
+  5: { shortEn: "Payroll", shortAr: "الرواتب", annualTx: 18500, minsManual: 15, minsAuto: 1.5 },
+  6: { shortEn: "Benefits", shortAr: "المزايا", annualTx: 3400, minsManual: 50, minsAuto: 9 },
+  7: { shortEn: "Learning", shortAr: "التعلم", annualTx: 2900, minsManual: 30, minsAuto: 4 },
+  8: { shortEn: "Perform.", shortAr: "الأداء", annualTx: 2100, minsManual: 60, minsAuto: 18 },
+  9: { shortEn: "Career", shortAr: "الترقيات", annualTx: 420, minsManual: 120, minsAuto: 25 },
+  10: { shortEn: "Exit", shortAr: "نهاية الخدمة", annualTx: 310, minsManual: 300, minsAuto: 60 },
+};
+
+const HUMAN_ACTORS = ["Employee", "Line Manager", "HR Manager", "HR Admin"];
+const FTE_HOURS = 1800;
+
+const hoursOf = (s: Stage) => {
+  const m = METRICS[s.id];
+  return {
+    manual: Math.round((m.annualTx * m.minsManual) / 60),
+    auto: Math.round((m.annualTx * m.minsAuto) / 60),
+    saved: Math.round((m.annualTx * (m.minsManual - m.minsAuto)) / 60),
+  };
+};
+
+/* Split a stage's per-request minutes across its steps (manual vs automated). */
+function stepMinutes(s: Stage) {
+  const m = METRICS[s.id];
+  const manualW = s.steps.map((_, i) => [1.2, 1, 1.4, 0.8, 1.1][i % 5]);
+  const autoW = s.steps.map((st) => (HUMAN_ACTORS.includes(st.actor) ? 4 : 1));
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const mw = sum(manualW);
+  const aw = sum(autoW);
+  return s.steps.map((st, i) => ({
+    step: st.step,
+    manual: +((m.minsManual * manualW[i]) / mw).toFixed(1),
+    auto: +((m.minsAuto * autoW[i]) / aw).toFixed(1),
+  }));
+}
+
+const ANIM = { animationDuration: 1100, animationEasing: "ease-out" as const };
+const fmtMin = (v: number) => (v >= 60 ? `${(v / 60).toFixed(v % 60 === 0 ? 0 : 1)} h` : `${v % 1 === 0 ? v : v.toFixed(1)} min`);
+
+/* ---------- Tooltip for the priority matrix ---------- */
+function MatrixTooltip({ active, payload, lang, L }: any) {
+  if (!active || !payload || !payload.length) return null;
+  const d = payload[0].payload;
+  return (
+    <div className="rounded-xl bg-white/95 backdrop-blur border border-slate-200 shadow-pop px-3 py-2 text-[11px] min-w-[200px]">
+      <div className="font-semibold text-slate-800 mb-1">{lang === "ar" ? d.nameAr : d.nameEn}</div>
+      <div className="flex justify-between gap-3 py-0.5"><span className="text-slate-500">{L("Priority score", "درجة الأولوية")}</span><b className="tabular-nums text-slate-800">{d.y}</b></div>
+      <div className="flex justify-between gap-3 py-0.5"><span className="text-slate-500">{L("Manual effort today", "الجهد اليدوي الحالي")}</span><b className="tabular-nums text-slate-800">{d.x}%</b></div>
+      <div className="flex justify-between gap-3 py-0.5"><span className="text-slate-500">{L("Requests / year", "الطلبات سنوياً")}</span><b className="tabular-nums text-slate-800">{d.z.toLocaleString()}</b></div>
+    </div>
+  );
+}
+
 export default function Lifecycle() {
   const { L, lang, log } = useStore();
+  const ar = lang === "ar";
   const [selectedStage, setSelectedStage] = useState<Stage>(STAGES[3]); // Default to Leave & Attendance
   const [simulating, setSimulating] = useState(false);
   const [activeStepIdx, setActiveStepIdx] = useState<number | null>(null);
+  const [doneRun, setDoneRun] = useState<number | null>(null);
 
-  const runSimulation = () => {
-    setSimulating(true);
-    setActiveStepIdx(0);
-    log({
-      employeeId: "E10231",
-      intent: `LIFECYCLE_SIM_${selectedStage.id}`,
-      endpoint: "POST /oic/api/v1/lifecycle/simulate",
-      severity: "INFO",
-      category: "LIFECYCLE_AUTOMATION",
-      pdpl: "MINIMISED",
-      message: `Triggered 12-step standardized automation for Stage ${selectedStage.id} (${selectedStage.nameEn})`,
-    });
-
-    let current = 0;
-    const interval = setInterval(() => {
-      current++;
-      if (current < selectedStage.steps.length) {
-        setActiveStepIdx(current);
-      } else {
-        clearInterval(interval);
-        setSimulating(false);
-        setActiveStepIdx(null);
-      }
-    }, 1200);
+  const selectStage = (s: Stage) => {
+    if (simulating) return;
+    setSelectedStage(s);
+    setDoneRun(null);
   };
 
+  const runSimulation = () => {
+    window.location.href = "http://localhost:5173";
+  };
+
+  /* ---------- Portfolio figures ---------- */
+  const portfolio = useMemo(() => {
+    const rows = STAGES.map((s) => ({ s, h: hoursOf(s) }));
+    const saved = rows.reduce((a, r) => a + r.h.saved, 0);
+    const manual = rows.reduce((a, r) => a + r.h.manual, 0);
+    const avgScore = Math.round(STAGES.reduce((a, s) => a + s.score, 0) / STAGES.length);
+    const steps = STAGES.reduce((a, s) => a + s.steps.length, 0);
+    return { saved, manual, avgScore, steps, fte: saved / FTE_HOURS, reduction: Math.round((saved / manual) * 100) };
+  }, []);
+
+  const matrix = STAGES.map((s) => ({
+    id: s.id,
+    nameEn: s.nameEn,
+    nameAr: s.nameAr,
+    x: parseInt(s.manualEffort, 10),
+    y: s.score,
+    z: METRICS[s.id].annualTx,
+    r: Math.sqrt(METRICS[s.id].annualTx),
+  }));
+
+  const hoursData = STAGES.map((s) => {
+    const h = hoursOf(s);
+    return { id: s.id, name: ar ? METRICS[s.id].shortAr : METRICS[s.id].shortEn, manual: h.manual, auto: h.auto };
+  });
+
+  const sel = METRICS[selectedStage.id];
+  const selHours = hoursOf(selectedStage);
+  const selCut = Math.round((1 - sel.minsAuto / sel.minsManual) * 100);
+  const steps = stepMinutes(selectedStage);
+  const timelineRows = [
+    { row: `${L("Today", "حالياً")} · ${fmtMin(sel.minsManual)}`, ...Object.fromEntries(steps.map((s) => [`s${s.step}`, s.manual])) },
+    { row: `${L("With AI", "مع الأتمتة")} · ${fmtMin(sel.minsAuto)}`, ...Object.fromEntries(steps.map((s) => [`s${s.step}`, s.auto])) },
+  ];
+
+  const kpis = [
+    { icon: Clock, label: L("Hours saved / year", "ساعات موفرة سنوياً"), value: portfolio.saved, suffix: "", decimals: 0 },
+    { icon: Users, label: L("FTE capacity released", "طاقة موظفين محررة"), value: portfolio.fte, suffix: "", decimals: 1 },
+    { icon: TrendingDown, label: L("Manual effort removed", "خفض الجهد اليدوي"), value: portfolio.reduction, suffix: "%", decimals: 0 },
+    { icon: Layers, label: L("Automated steps", "خطوات مؤتمتة"), value: portfolio.steps, suffix: "", decimals: 0 },
+  ];
+
   return (
-    <div className="p-4 space-y-4 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="panel p-4 bg-gradient-to-r from-navy to-slate-900 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-        <div>
-          <div className="text-base font-bold flex items-center gap-2">
-            <Workflow className="text-nama-teal" size={20} />
-            {L("10-Stage Employee Lifecycle Automation Hub (RFP Sec 12)", "منصة أتمتة المراحل العشر لدورة حياة الموظف (البند 12)")}
+    <div className="p-3 sm:p-5 space-y-5">
+      {/* ---------- Light hero ---------- */}
+      <section className="panel relative overflow-hidden p-5 sm:p-7">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(55% 120% at 100% 0%, rgba(239,56,67,.09) 0%, rgba(239,56,67,0) 60%), radial-gradient(35% 90% at 0% 100%, rgba(59,111,216,.05) 0%, rgba(59,111,216,0) 60%)",
+          }}
+        />
+        <img aria-hidden src="/brand/nama-mark.png" alt="" className="pointer-events-none absolute -top-10 -end-10 w-56 opacity-[.05] rtl:-scale-x-100" />
+
+        <div className="relative flex flex-col 2xl:flex-row gap-6 2xl:items-center justify-between">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 eyebrow !text-brand-600">
+              <Workflow size={14} /> {L("Lifecycle Automation", "أتمتة دورة حياة الموظف")}
+            </div>
+            <h1 className="mt-2 text-[24px] sm:text-[28px] leading-tight font-bold tracking-tight text-navy">
+              {L("10 lifecycle stages, one automation backbone", "عشر مراحل لدورة حياة الموظف بعمود أتمتة واحد")}
+            </h1>
+            <p className="mt-2 text-[13.5px] text-slate-500 max-w-2xl leading-relaxed">
+              {L(
+                "From hiring to retirement, every stage runs the same standardized automation pattern on top of Oracle EBS HRMS. Pick a stage to see its workflow and the effort it removes.",
+                "من التوظيف حتى التقاعد، تعمل كل مرحلة بنفس نمط الأتمتة المعياري فوق Oracle EBS HRMS. اختر مرحلة لعرض مسارها والجهد الذي توفره."
+              )}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
+                <ShieldCheck size={13} className="text-brand-500" /> {L("Zero core DB changes", "دون تعديل قاعدة البيانات")}
+              </span>
+              <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
+                <Award size={13} className="text-brand-500" /> {L("Avg priority score", "متوسط الأولوية")} <b className="text-navy">{portfolio.avgScore}</b>
+              </span>
+              <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
+                <Sparkles size={13} className="text-brand-500" /> {L("10 / 10 stages API-ready", "10 / 10 مراحل جاهزة الواجهات")}
+              </span>
+            </div>
           </div>
-          <div className="text-xs text-slate-300 mt-0.5">
-            {L("Standardized 12-Step Automation Architecture across all stages on top of Oracle EBS HRMS", "معمارية معيارية من 12 خطوة لأتمتة كافة مراحل الخدمة فوق نظام Oracle EBS")}
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+            {kpis.map((k) => (
+              <div key={k.label} className="rounded-2xl bg-white/80 backdrop-blur border border-slate-200/80 shadow-xs px-4 py-3 min-w-[140px]">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <k.icon size={13} className="text-brand-500" /> {k.label}
+                </div>
+                <div className="mt-1 text-[24px] leading-tight font-bold tracking-tight text-navy">
+                  <CountUp value={k.value} decimals={k.decimals} suffix={k.suffix} />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-        <button
-          onClick={runSimulation}
-          disabled={simulating}
-          className="btn-primary text-xs !bg-nama-teal hover:!bg-teal-700 disabled:opacity-50 flex items-center gap-1.5"
-        >
-          <Play size={14} className={simulating ? "animate-spin" : ""} />
-          {simulating ? L("Executing Workflow...", "جاري تشغيل مسار الأتمتة...") : L("Run End-to-End Simulation", "تشغيل المحاكاة الكاملة للمرحلة")}
-        </button>
+      </section>
+
+      {/* ---------- Portfolio charts ---------- */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div className="panel p-5 animate-fadeUp">
+          <ChartHeader
+            title={L("Automation priority matrix", "مصفوفة أولوية الأتمتة")}
+            sub={L("Manual effort vs priority score. Bubble size is yearly request volume. Click a bubble to open the stage.", "الجهد اليدوي مقابل درجة الأولوية، وحجم الفقاعة هو عدد الطلبات السنوي. اضغط على فقاعة لفتح المرحلة.")}
+          />
+          <ClientOnly height={300}>
+            <ResponsiveContainer width="100%" height={300}>
+              <ScatterChart margin={{ top: 12, right: 16, left: -14, bottom: 8 }}>
+                <CartesianGrid stroke={CHART.grid} />
+                <ReferenceArea x1={80} x2={95} y1={90} y2={103} fill={CHART.red} fillOpacity={0.05} stroke="none"
+                  label={{ value: L("Release-1 sweet spot", "أولوية الإصدار الأول"), position: "insideTopLeft", fill: CHART.redDark, fontSize: 11, fontWeight: 600 }} />
+                <XAxis type="number" dataKey="x" name={L("Manual effort", "الجهد اليدوي")} domain={[55, 95]} ticks={[60, 70, 80, 90]} unit="%" {...axisProps}
+                  label={{ value: L("Manual effort today", "الجهد اليدوي الحالي"), position: "insideBottom", offset: -4, fill: CHART.axis, fontSize: 11 }} />
+                <YAxis type="number" dataKey="y" name={L("Score", "الدرجة")} domain={[75, 103]} ticks={[75, 80, 85, 90, 95, 100]} {...axisProps} />
+                <ZAxis type="number" dataKey="r" range={[420, 2000]} />
+                <ReferenceLine x={80} stroke={CHART.context} strokeDasharray="4 4" />
+                <ReferenceLine y={90} stroke={CHART.context} strokeDasharray="4 4" />
+                <Tooltip cursor={{ strokeDasharray: "3 3" }} content={<MatrixTooltip lang={lang} L={L} />} />
+                <Scatter data={matrix} onClick={(d: any) => { const s = STAGES.find((x) => x.id === d?.id); if (s) selectStage(s); }} className="cursor-pointer" {...ANIM}>
+                  {matrix.map((d) => (
+                    <Cell key={d.id} fill={d.id === selectedStage.id ? CHART.red : CHART.blue} fillOpacity={d.id === selectedStage.id ? 0.9 : 0.55} stroke="#fff" strokeWidth={2} />
+                  ))}
+                  <LabelList dataKey="id" position="center" fill="#fff" stroke="none" fontSize={11} fontWeight={700} />
+                </Scatter>
+              </ScatterChart>
+            </ResponsiveContainer>
+          </ClientOnly>
+          <div className="mt-1"><Legend items={[{ label: L("Selected stage", "المرحلة المختارة"), color: CHART.red }, { label: L("Other stages", "بقية المراحل"), color: CHART.blue }]} /></div>
+        </div>
+
+        <div className="panel p-5 animate-fadeUp">
+          <ChartHeader
+            title={L("HR hours per year, before and after", "ساعات العمل السنوية قبل الأتمتة وبعدها")}
+            sub={L(`${portfolio.saved.toLocaleString()} hours a year handed back to the business across all 10 stages.`, `${portfolio.saved.toLocaleString()} ساعة سنوياً تعود للعمل عبر المراحل العشر.`)}
+          />
+          <ClientOnly height={300}>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={hoursData} margin={{ top: 12, right: 4, left: -10, bottom: 0 }} barCategoryGap="22%" barGap={2}
+                onClick={(e: any) => { const id = e?.activePayload?.[0]?.payload?.id; const s = STAGES.find((x) => x.id === id); if (s) selectStage(s); }}>
+                <CartesianGrid vertical={false} stroke={CHART.grid} />
+                <XAxis dataKey="name" {...axisProps} interval={0} tick={{ fill: CHART.axis, fontSize: 10.5 }} />
+                <YAxis {...axisProps} tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)} />
+                <Tooltip cursor={{ fill: "rgba(239,56,67,0.06)" }} content={<ChartTooltip unit={L(" h", " س")} />} />
+                <Bar dataKey="manual" name={L("Manual today", "يدوي حالياً")} radius={[4, 4, 0, 0]} className="cursor-pointer" {...ANIM}>
+                  {hoursData.map((d) => <Cell key={d.id} fill={CHART.context} fillOpacity={d.id === selectedStage.id ? 1 : 0.55} />)}
+                </Bar>
+                <Bar dataKey="auto" name={L("With AI automation", "مع الأتمتة")} radius={[4, 4, 0, 0]} className="cursor-pointer" {...ANIM}>
+                  {hoursData.map((d) => <Cell key={d.id} fill={CHART.red} fillOpacity={d.id === selectedStage.id ? 1 : 0.55} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </ClientOnly>
+          <div className="mt-1"><Legend items={[{ label: L("Manual today", "يدوي حالياً"), color: CHART.context }, { label: L("With AI automation", "مع الأتمتة"), color: CHART.red }]} /></div>
+        </div>
       </div>
 
-      {/* 10-Stage Interactive Progression Rail */}
-      <div className="panel p-3 bg-white overflow-x-auto scroll-thin">
-        <div className="flex gap-2 min-w-max">
-          {STAGES.map((stg) => {
-            const isSelected = selectedStage.id === stg.id;
-            return (
-              <button
-                key={stg.id}
-                onClick={() => setSelectedStage(stg)}
-                className={`p-2.5 rounded-xl border text-start transition min-w-[170px] ${
-                  isSelected
-                    ? "bg-teal-50 border-nama-teal shadow-xs ring-1 ring-nama-teal"
-                    : "bg-slate-50 border-slate-200 hover:bg-slate-100"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
-                    isSelected ? "bg-nama-teal text-white" : "bg-slate-200 text-slate-700"
-                  }`}>
-                    {stg.id}
-                  </span>
-                  <span className="chip bg-white border border-slate-200 text-[10px] font-mono">
-                    Score {stg.score}
-                  </span>
-                </div>
-                <div className="text-xs font-bold text-slate-800 line-clamp-1">
-                  {lang === "ar" ? stg.nameAr : stg.nameEn}
-                </div>
-                <div className="text-[10px] text-slate-500 mt-0.5">
-                  {stg.volume} Vol · {stg.manualEffort} Effort
-                </div>
+      {/* ---------- 10 stage cards, filling the row ---------- */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {STAGES.map((stg) => {
+          const isSelected = selectedStage.id === stg.id;
+          return (
+            <button
+              key={stg.id}
+              onClick={() => selectStage(stg)}
+              className={`p-3 rounded-2xl border text-start transition flex flex-col gap-2 ${
+                isSelected
+                  ? "bg-brand-50 border-brand-400 ring-1 ring-brand-400 shadow-xs"
+                  : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center ${isSelected ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-700"}`}>
+                  {stg.id}
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  {L("Score", "الدرجة")} <b className={`tabular-nums ${isSelected ? "text-brand-700" : "text-navy"}`}>{stg.score}</b>
+                </span>
+              </div>
+              <div className="text-[12.5px] font-semibold text-slate-800 leading-snug line-clamp-2">
+                {(ar ? stg.nameAr : stg.nameEn).replace(/^[0-9٠-٩]+\.\s*/, "")}
+              </div>
+              <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-full rounded-full transition-all" style={{ width: `${stg.score}%`, background: isSelected ? CHART.red : CHART.context }} />
+              </div>
+              <div className="text-[10.5px] text-slate-500">
+                {L(`${stg.volume} volume`, stg.volume === "High" ? "حجم مرتفع" : stg.volume === "Medium" ? "حجم متوسط" : "حجم منخفض")} · {stg.manualEffort} {L("manual", "يدوي")}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ---------- Selected stage ---------- */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="xl:col-span-2 panel p-5 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+            <div className="min-w-0">
+              <div className="font-bold text-base text-navy">{ar ? selectedStage.nameAr : selectedStage.nameEn}</div>
+              <div className="text-xs text-slate-500 mt-0.5">{ar ? selectedStage.descAr : selectedStage.descEn}</div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200">{selectedStage.ebsApiReadiness}</span>
+              <button onClick={runSimulation} disabled={simulating} className="btn-primary text-xs disabled:opacity-60 flex items-center gap-1.5">
+                <Play size={14} className={simulating ? "animate-pulse" : ""} />
+                {simulating ? L("Running workflow...", "جاري تشغيل المسار...") : L("Run simulation", "تشغيل المحاكاة")}
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Selected Stage Detail & Execution Canvas */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Left 2 Cols: Standardized 12-Step Automation Steps */}
-        <div className="lg:col-span-2 panel p-4 bg-white space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-            <div>
-              <div className="font-bold text-base text-navy">
-                {lang === "ar" ? selectedStage.nameAr : selectedStage.nameEn}
-              </div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                {lang === "ar" ? selectedStage.descAr : selectedStage.descEn}
-              </div>
             </div>
-            <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {selectedStage.ebsApiReadiness}
-            </span>
           </div>
 
-          <div className="space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              {L("Standardized Automated Workflow Execution Steps", "خطوات تنفيذ المسار المؤتمت المعياري")}
+          {/* Step timeline chart */}
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-1">
+              <div className="eyebrow">{L("Time per request, step by step", "الوقت لكل طلب حسب الخطوة")}</div>
+              <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+                <TrendingDown size={12} /> {selCut}% {L("faster", "أسرع")}
+              </span>
             </div>
+            <ClientOnly height={120}>
+              <ResponsiveContainer width="100%" height={120}>
+                <BarChart key={selectedStage.id} data={timelineRows} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 0 }} barCategoryGap="28%">
+                  <XAxis type="number" {...axisProps} tickFormatter={(v) => `${v}m`} domain={[0, "dataMax"]} />
+                  <YAxis type="category" dataKey="row" width={130} {...axisProps} tick={{ fill: CHART.ink, fontSize: 11.5, fontWeight: 600 }} />
+                  <Tooltip cursor={{ fill: "rgba(0,0,0,0.03)" }} content={<ChartTooltip formatter={(v: number) => fmtMin(v)} />} />
+                  {steps.map((s, i) => (
+                    <Bar key={s.step} dataKey={`s${s.step}`} stackId="t" name={`${L("Step", "الخطوة")} ${s.step}`} fill={SERIES[i % SERIES.length]}
+                      stroke="#fff" strokeWidth={1.5} radius={i === steps.length - 1 ? [0, 4, 4, 0] : 0} {...ANIM} />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </ClientOnly>
+            <div className="mt-1"><Legend items={steps.map((s, i) => ({ label: `${L("Step", "الخطوة")} ${s.step}`, color: SERIES[i % SERIES.length] }))} /></div>
+          </div>
 
-            <div className="space-y-2">
-              {selectedStage.steps.map((step, idx) => {
-                const isCurrent = activeStepIdx === idx;
-                const isPassed = activeStepIdx !== null && activeStepIdx > idx;
-
-                return (
-                  <div
-                    key={step.step}
-                    className={`p-3 rounded-xl border transition-all flex items-center justify-between ${
-                      isCurrent
-                        ? "bg-amber-50 border-amber-400 shadow-sm"
-                        : isPassed
-                        ? "bg-emerald-50 border-emerald-300"
-                        : "bg-slate-50 border-slate-200"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center ${
-                        isCurrent
-                          ? "bg-amber-500 text-white animate-pulse"
-                          : isPassed
-                          ? "bg-emerald-600 text-white"
-                          : "bg-slate-200 text-slate-600"
-                      }`}>
-                        {isPassed ? <CheckCircle2 size={16} /> : step.step}
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-800">
-                          {lang === "ar" ? step.titleAr : step.titleEn}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {L("Execution Actor", "المنفذ")}: <span className="mono font-semibold">{step.actor}</span>
-                        </div>
+          {/* Steps */}
+          <div className="space-y-2">
+            <div className="eyebrow">{L("Automated workflow steps", "خطوات المسار المؤتمت")}</div>
+            {selectedStage.steps.map((step, idx) => {
+              const isCurrent = activeStepIdx === idx;
+              const isPassed = (activeStepIdx !== null && activeStepIdx > idx) || doneRun === selectedStage.id;
+              const sm = steps[idx];
+              return (
+                <div
+                  key={step.step}
+                  className={`p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                    isCurrent ? "bg-amber-50 border-amber-400 shadow-sm" : isPassed ? "bg-emerald-50 border-emerald-300" : "bg-slate-50 border-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-7 h-7 shrink-0 rounded-lg text-xs font-bold flex items-center justify-center text-white ${isCurrent ? "animate-pulse" : ""}`}
+                      style={{ background: isCurrent ? "#F59E0B" : isPassed ? CHART.good : SERIES[idx % SERIES.length] }}
+                    >
+                      {isPassed ? <CheckCircle2 size={16} /> : step.step}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-800">{ar ? step.titleAr : step.titleEn}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {L("Execution actor", "المنفذ")}: <span className="mono font-semibold">{step.actor}</span>
                       </div>
                     </div>
-
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="hidden sm:flex items-center gap-1.5 text-[11px] tabular-nums">
+                      <span className="text-slate-400 line-through">{fmtMin(sm.manual)}</span>
+                      <span className="text-slate-300">→</span>
+                      <span className="font-semibold text-emerald-700">{fmtMin(sm.auto)}</span>
+                    </div>
                     <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${
-                      isCurrent
-                        ? "bg-amber-200 text-amber-900 font-bold"
-                        : isPassed
-                        ? "bg-emerald-200 text-emerald-900"
-                        : "bg-slate-200 text-slate-600"
+                      isCurrent ? "bg-amber-200 text-amber-900 font-bold" : isPassed ? "bg-emerald-200 text-emerald-900" : "bg-slate-200 text-slate-600"
                     }`}>
                       {isCurrent ? "RUNNING..." : isPassed ? "COMPLETED" : "READY"}
                     </span>
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Right Col: Prioritization & Release-1 Metrics */}
-        <div className="panel p-4 bg-white space-y-4">
-          <div className="font-bold text-sm text-navy pb-2 border-b border-slate-200">
-            {L("Release-1 Automation Scoring (Sec 12.3)", "تقييم أولوية الأتمتة للإصدار الأول (البند 12.3)")}
+        {/* Right: scoring and impact */}
+        <div className="panel p-5 space-y-4">
+          <div className="section-title pb-2 border-b border-slate-200">{L("Release-1 automation scoring", "تقييم أولوية الأتمتة للإصدار الأول")}</div>
+
+          <div className="flex items-center gap-4">
+            <ClientOnly height={128}>
+              <RadialGauge key={selectedStage.id} value={selectedStage.score} size={128} stroke={11} suffix="" sub={L("of 100", "من 100")} />
+            </ClientOnly>
+            <div className="space-y-1">
+              <div className="text-xs text-slate-500">{L("Priority score", "درجة الأولوية")}</div>
+              <div className="text-[13px] font-semibold text-navy leading-snug">
+                {selectedStage.score >= 90 ? L("Top priority for Release 1", "أولوية قصوى للإصدار الأول") : L("Planned for Release 1", "مخطط للإصدار الأول")}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {L("Rank", "الترتيب")} <b className="text-navy">#{[...STAGES].sort((a, b) => b.score - a.score).findIndex((s) => s.id === selectedStage.id) + 1}</b> {L("of 10 stages", "من 10 مراحل")}
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-3 text-xs">
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex justify-between items-center">
-              <div>
-                <div className="text-slate-500">{L("Prioritization Score", "درجة الأولوية الكلية")}</div>
-                <div className="text-2xl font-black text-nama-teal mt-0.5">{selectedStage.score} <span className="text-xs font-normal text-slate-500">/ 100</span></div>
-              </div>
-              <Award className="text-nama-teal" size={32} />
+          {/* Before vs after effort */}
+          <div className="rounded-xl border border-slate-200 p-3 space-y-2.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-slate-700 flex items-center gap-1.5"><Timer size={13} className="text-brand-500" /> {L("Effort per request", "الجهد لكل طلب")}</span>
+              <span className="font-bold text-emerald-700">−{selCut}%</span>
             </div>
+            {[
+              { label: L("Manual today", "يدوي حالياً"), v: sel.minsManual, color: CHART.context },
+              { label: L("With AI automation", "مع الأتمتة"), v: sel.minsAuto, color: CHART.red },
+            ].map((r) => (
+              <div key={r.label}>
+                <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+                  <span>{r.label}</span>
+                  <b className="text-slate-800 tabular-nums">{fmtMin(r.v)}</b>
+                </div>
+                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${Math.max(2, (r.v / sel.minsManual) * 100)}%`, background: r.color, transition: "width 1s cubic-bezier(.2,.8,.2,1)" }} />
+                </div>
+              </div>
+            ))}
+          </div>
 
-            <div className="space-y-2">
-              <div className="flex justify-between items-center p-2 rounded bg-slate-50">
-                <span className="text-slate-600">{L("Annual Transaction Volume", "حجم المعاملات السنوي")}</span>
-                <span className="font-bold text-slate-800">{selectedStage.volume}</span>
-              </div>
-              <div className="flex justify-between items-center p-2 rounded bg-slate-50">
-                <span className="text-slate-600">{L("Current Manual Effort", "الجهد اليدوي الحالي")}</span>
-                <span className="font-bold text-rose-600">{selectedStage.manualEffort}</span>
-              </div>
-              <div className="flex justify-between items-center p-2 rounded bg-slate-50">
-                <span className="text-slate-600">{L("Oracle EBS API Readiness", "جاهزية واجهات Oracle")}</span>
-                <span className="font-bold text-emerald-700">{selectedStage.ebsApiReadiness}</span>
-              </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-brand-50 border border-brand-100 p-3">
+              <div className="text-[11px] text-brand-800 flex items-center gap-1"><Clock size={12} /> {L("Hours saved / year", "ساعات موفرة سنوياً")}</div>
+              <div className="text-[22px] font-bold tracking-tight text-brand-700 leading-tight mt-0.5"><CountUp key={selectedStage.id} value={selHours.saved} /></div>
             </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div className="text-[11px] text-slate-500 flex items-center gap-1"><Zap size={12} /> {L("Requests / year", "الطلبات سنوياً")}</div>
+              <div className="text-[22px] font-bold tracking-tight text-navy leading-tight mt-0.5"><CountUp key={selectedStage.id} value={sel.annualTx} /></div>
+            </div>
+          </div>
 
-            <div className="p-3 bg-teal-50 rounded-xl border border-teal-200 text-[11px] text-teal-900 leading-relaxed">
-              <div className="font-bold mb-1">💡 {L("Architectural Guarantee:", "الضمان المعماري:")}</div>
+          <div className="space-y-1.5 text-xs">
+            <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50">
+              <span className="text-slate-600">{L("Annual transaction volume", "حجم المعاملات السنوي")}</span>
+              <span className="font-bold text-slate-800">{selectedStage.volume}</span>
+            </div>
+            <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50">
+              <span className="text-slate-600">{L("Current manual effort", "الجهد اليدوي الحالي")}</span>
+              <span className="font-bold text-rose-600">{selectedStage.manualEffort}</span>
+            </div>
+            <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50">
+              <span className="text-slate-600">{L("Oracle EBS API readiness", "جاهزية واجهات Oracle")}</span>
+              <span className="font-bold text-emerald-700">{selectedStage.ebsApiReadiness}</span>
+            </div>
+          </div>
+
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600 leading-relaxed flex gap-2">
+            <ShieldCheck size={15} className="text-brand-500 shrink-0 mt-0.5" />
+            <span>
               {L(
                 "All 10 stages operate via API Gateway & Oracle Integration Cloud (OIC) with zero core database schema modification, fully compliant with Oman PDPL data sovereignty rules.",
                 "كافة المراحل العشر تعمل عبر بوابة الواجهات و OIC بدون أي تعديل في قاعدة بيانات Oracle الأساسية، ومتوافقة تماماً مع قانون حماية البيانات العُماني."
               )}
-            </div>
+            </span>
           </div>
         </div>
       </div>
