@@ -121,8 +121,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setLogs(seedLogs()); setLedger(seedLedger()); setCases(seedCases()); setUnresolved(seedUnresolved());
     try {
-      const s = localStorage.getItem("nedc.settings");
-      if (s) setSettingsRaw({ ...JSON.parse(s) });
+      let raw = localStorage.getItem("nedc.settings");
+      if (!raw) {
+        const m = document.cookie.match(/(?:^|;\s*)nedc_settings=([^;]+)/);
+        if (m) raw = decodeURIComponent(m[1]);
+      }
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setSettingsRaw((prev) => ({ ...prev, ...parsed }));
+      }
       const l = localStorage.getItem("nedc.lang");
       if (l === "ar" || l === "en") setLang(l);
     } catch {}
@@ -135,12 +142,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem("nedc.lang", lang); } catch {}
   }, [lang]);
 
-  const setSettings = (s: Settings) => { setSettingsRaw(s); try { localStorage.setItem("nedc.settings", JSON.stringify(s)); } catch {} };
+  const setSettings = (s: Settings) => {
+    setSettingsRaw(s);
+    const json = JSON.stringify(s);
+    try { localStorage.setItem("nedc.settings", json); } catch {}
+    try { document.cookie = `nedc_settings=${encodeURIComponent(json)}; path=/; max-age=31536000; SameSite=Lax`; } catch {}
+  };
 
   const setRole = (r: Role) => {
     sessionsRef.current[persona.id] = session;
     setRoleRaw(r);
     setSession(sessionsRef.current[EMPLOYEES[ROLE_PERSONA[r]].id] || null);
+    if (r === "employee" && module === "manager") setModule("ess");
   };
 
   const log = useCallback((l: Partial<SiemLog>) => {
@@ -283,6 +296,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     log({ employeeId: persona.id, intent: "OLM.ENROL", endpoint: "POST /oic/api/v1/ebs/olm/enrollments", severity: "INFO", category: "LEARNING", pdpl: "MINIMISED", message: `OTA_DELEGATE_BOOKING_API.CREATE_DELEGATE_BOOKING ${cid}` });
   };
   const jump = (m: ModuleId, anchor?: string) => {
+    if (m === "compliance") return;
+    if (m === "manager" && role === "employee") {
+      setRole("hr");
+    }
     setModule(m);
     setHighlight(anchor || null);
     if (anchor) setTimeout(() => { document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 250);

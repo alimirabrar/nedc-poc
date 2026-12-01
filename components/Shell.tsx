@@ -10,7 +10,6 @@ import Lifecycle from "./modules/Lifecycle";
 import Analytics from "./modules/Analytics";
 import Learning from "./modules/Learning";
 import Integrations from "./modules/Integrations";
-import Compliance from "./modules/Compliance";
 
 export default function Shell() {
   return (
@@ -29,14 +28,13 @@ const NAV: NavItem[] = [
   { id: "analytics", icon: LineChart, en: "Analytics & Predictive", ar: "التحليلات والتنبؤ", sub: "Req 6 · Spec C, D, G" },
   { id: "learning", icon: GraduationCap, en: "Learning & Competency", ar: "التعلم والكفاءات", sub: "Spec E.1–E.4" },
   { id: "integrations", icon: Cable, en: "Integrations Hub", ar: "مركز التكامل", sub: "Req 1 · Spec B.1–B.7" },
-  { id: "compliance", icon: ShieldCheck, en: "PDPL, SIEM & Compliance", ar: "الامتثال والأمن", sub: "Req 7–11 · Spec H–L" },
 ];
 
 // Visual grouping of the navigation (presentation only — module ids unchanged)
 const NAV_GROUPS: { en: string; ar: string; ids: ModuleId[] }[] = [
   { en: "Self-Service", ar: "الخدمة الذاتية", ids: ["ess", "learning"] },
   { en: "HR Operations", ar: "عمليات الموارد البشرية", ids: ["manager", "lifecycle", "analytics"] },
-  { en: "Platform & Governance", ar: "المنصة والحوكمة", ids: ["integrations", "compliance"] },
+  { en: "Platform & Governance", ar: "المنصة والحوكمة", ids: ["integrations"] },
 ];
 
 const ROLES: { id: Role; en: string; ar: string }[] = [
@@ -114,12 +112,11 @@ function App() {
         <main className="flex-1 min-h-0 overflow-y-auto scroll-thin">
           <div key={module} className="h-full animate-fadeUp">
             {module === "ess" && <EssWorkspace />}
-            {module === "manager" && <ManagerConsole />}
+            {module === "manager" && s.role !== "employee" && <ManagerConsole />}
             {module === "lifecycle" && <Lifecycle />}
             {module === "analytics" && <Analytics />}
             {module === "learning" && <Learning />}
             {module === "integrations" && <Integrations />}
-            {module === "compliance" && <Compliance />}
           </div>
         </main>
       </div>
@@ -133,7 +130,13 @@ const RAIL_W = "w-[68px]";
 function Sidebar({ expanded, pinned, onTogglePin, onClose }: { expanded: boolean; pinned?: boolean; onTogglePin?: () => void; onClose?: () => void }) {
   const s = useStore();
   const { L, module } = s;
-  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.ids.map((id) => NAV.find((x) => x.id === id)!) }));
+  const groups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.ids
+      .filter((id) => !(s.role === "employee" && id === "manager"))
+      .map((id) => NAV.find((x) => x.id === id)!)
+      .filter(Boolean),
+  })).filter((g) => g.items.length > 0);
 
   // Text fades in slightly after the panel starts opening, and out immediately when it closes
   const fade = `transition-opacity duration-200 ${expanded ? "opacity-100 delay-100" : "opacity-0 pointer-events-none"}`;
@@ -342,6 +345,11 @@ function SettingsModal() {
   const [key, setKey] = useState(s.settings.apiKey);
   const [demo, setDemo] = useState(s.settings.forceDemo);
   const [model, setModel] = useState(s.settings.model);
+  useEffect(() => {
+    setKey(s.settings.apiKey);
+    setDemo(s.settings.forceDemo);
+    setModel(s.settings.model);
+  }, [s.settings]);
   return (
     <div className="modal-backdrop" onClick={() => s.setSettingsOpen(false)}>
       <div className="modal w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
@@ -364,7 +372,10 @@ function SettingsModal() {
             <div className="text-[12px] text-slate-500 leading-relaxed">{L("If no key is configured, the deterministic intent engine handles requests seamlessly.", "عند عدم توفر المفتاح يعمل محرك النوايا الحتمي بسلاسة.")}</div>
           </div>
           <div>
-            <label className="text-[12px] font-semibold text-slate-700">{L("AI API Key", "مفتاح واجهة الذكاء الاصطناعي")}</label>
+            <div className="flex items-center justify-between">
+              <label className="text-[12px] font-semibold text-slate-700">{L("AI API Key", "مفتاح واجهة الذكاء الاصطناعي")}</label>
+              {s.settings.apiKey && <span className="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">{L("Saved in browser", "محفوظ في المتصفح")}</span>}
+            </div>
             <input value={key} onChange={(e) => setKey(e.target.value)} type="password" placeholder="sk-..." className="mt-1.5 w-full border px-3 py-2.5 text-sm mono" />
           </div>
           <div>

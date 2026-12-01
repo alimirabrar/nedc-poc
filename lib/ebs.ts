@@ -195,19 +195,74 @@ export const POLICIES: PolicyDoc[] = [
   {
     id: "NEDC-HSE-POL-009", titleEn: "Field Safety, PPE & Working-at-Height Allowance", titleAr: "سياسة السلامة الميدانية ومعدات الوقاية وبدل العمل على المرتفعات", version: "v5.1", effective: "Feb 2026",
     owner: "HSE Directorate", ownerAr: "مديرية الصحة والسلامة والبيئة", classification: "Public", clause: "§7.2", chunks: 19, indexedAt: "2026-02-15",
-    keywords: ["safety", "ppe", "height", "allowance", "سلامة", "مرتفعات", "heat", "summer"],
+    keywords: ["safety", "ppe", "height", "allowance", "سلامة", "مرتفعات", "heat", "summer", "helmet", "vest"],
     answerEn: "Per NEDC-HSE-POL-009 §7.2, field staff are issued PPE annually and receive OMR 40/month working-at-height allowance when certified. During the midday work ban (12:30–15:30, 1 Jun – 31 Aug) outdoor field work is suspended except for grid emergencies.",
     answerAr: "حسب السياسة NEDC-HSE-POL-009 البند 7.2، تُصرف معدات الوقاية سنوياً ويُمنح الموظفون الميدانيون المعتمدون بدل عمل على المرتفعات قدره 40 ريالاً شهرياً. خلال فترة حظر العمل وقت الظهيرة (12:30–15:30 من 1 يونيو إلى 31 أغسطس) يتوقف العمل الميداني الخارجي إلا لطوارئ الشبكة.",
+  },
+  {
+    id: "NEDC-HR-POL-001", titleEn: "Working Hours, Ramadan Schedule & Public Holidays", titleAr: "ساعات العمل الرسمية ودوام رمضان والعطل الرسمية", version: "v3.0", effective: "Jan 2026",
+    owner: "HR Operations", ownerAr: "عمليات الموارد البشرية", classification: "Public", clause: "§2.1 – §2.4", chunks: 22, indexedAt: "2026-01-04",
+    keywords: ["working hours", "work hours", "office hours", "ramadan", "holiday", "holidays", "weekend", "friday", "saturday", "shift", "timing", "attendance", "ساعات العمل", "دوام", "رمضان", "عطلة", "العطل", "إجازة رسمية"],
+    answerEn: "Standard NEDC office hours are Sunday to Thursday, 07:30–15:30 (8 hours/day, 40 hours/week). Friday and Saturday are official weekends. During the Holy Month of Ramadan, working hours for Muslim employees are reduced to 6 hours/day (08:00–14:00) per Oman Labour Law (Royal Decree 53/2023). Control-room and field grid teams follow 3-shift 24/7 rotation rosters.",
+    answerAr: "ساعات العمل الرسمية في نماء لتوزيع الكهرباء من الأحد إلى الخميس، 07:30 صباحاً حتى 03:30 عصراً (40 ساعة أسبوعياً)، والجمعة والسبت عطلة نهاية الأسبوع. خلال شهر رمضان المبارك تُخفّض ساعات العمل للموظفين المسلمين إلى 6 ساعات يومياً (08:00–14:00) وفق قانون العمل العُماني. فرق التحكم والميدان تعمل بنظام المناوبات على مدار الساعة.",
+  },
+  {
+    id: "NEDC-HR-POL-012", titleEn: "Maternity, Paternity, Marriage & Hajj Leave", titleAr: "إجازات الأمومة والأبوة والزواج والحج", version: "v2.5", effective: "Jan 2026",
+    owner: "HR Policy Directorate", ownerAr: "مديرية السياسات - الموارد البشرية", classification: "Internal", clause: "§4.1 – §4.4", chunks: 20, indexedAt: "2026-01-04",
+    keywords: ["maternity", "paternity", "baby", "birth", "marriage", "wedding", "hajj", "pilgrimage", "أمومة", "أبوة", "ولادة", "زواج", "حج"],
+    answerEn: "Per Oman Labour Law (RD 53/2023) and NEDC-HR-POL-012: Female employees receive 98 days paid Maternity Leave; male employees receive 7 days paid Paternity Leave. Marriage Leave is 3 working days (once in service). Hajj Leave is 15 calendar days with full pay once during service after completing 1 year.",
+    answerAr: "وفق قانون العمل العُماني والسياسة NEDC-HR-POL-012: تحصل الموظفة على 98 يوماً إجازة أمومة مدفوعة الأجر، والموظف على 7 أيام إجازة أبوة مدفوعة. إجازة الزواج 3 أيام عمل، وإجازة الحج 15 يوماً مدفوعة الأجر مرة واحدة طوال مدة الخدمة بعد إكمال سنة.",
+  },
+  {
+    id: "NEDC-HR-POL-025", titleEn: "Probation Period, Notice Period & End-of-Service Gratuity", titleAr: "فترة التجربة وفترة الإشعار ومكافأة نهاية الخدمة", version: "v2.2", effective: "Jan 2026",
+    owner: "Employee Relations", ownerAr: "علاقات الموظفين", classification: "Internal", clause: "§3.1 – §3.6", chunks: 26, indexedAt: "2026-01-04",
+    keywords: ["probation", "notice period", "resign", "resignation", "gratuity", "end of service", "eos", "retirement", "separation", "تجربة", "إشعار", "استقالة", "نهاية الخدمة", "مكافأة", "تقاعد"],
+    answerEn: "Per NEDC-HR-POL-025: The probation period is 3 months (extendable up to 6 months with written notice). Standard notice period after confirmation is 30 calendar days (or 60 days for grade M01+ management). End-of-service gratuity & Social Protection Fund (SPF) entitlements are settled in full within 7 working days of clearance completion.",
+    answerAr: "حسب السياسة NEDC-HR-POL-025: فترة التجربة 3 أشهر (قابلة للتمديد حتى 6 أشهر بإشعار كتابي). فترة الإشعار بعد التثبيت 30 يوماً (و60 يوماً للإدارة M01 فأعلى). تُصفّى مستحقات نهاية الخدمة وصندوق الحماية الاجتماعية خلال 7 أيام عمل من إتمام إخلاء الطرف.",
+  },
+  {
+    id: "NEDC-HR-POL-038", titleEn: "Official Letters, NOC & Salary Certificates", titleAr: "الخطابات الرسمية وشهادات الراتب وعدم الممانعة", version: "v2.0", effective: "Feb 2026",
+    owner: "HR Operations", ownerAr: "عمليات الموارد البشرية", classification: "Public", clause: "§1.1 – §1.5", chunks: 15, indexedAt: "2026-02-01",
+    keywords: ["noc", "letter", "certificate", "salary certificate", "bank letter", "embassy", "visa", "experience letter", "شهادة راتب", "خطاب", "عدم ممانعة", "بنك", "سفارة", "تأشيرة"],
+    answerEn: "Employees can request bilingual (Arabic/English) Salary Certificates, Bank/Loan Letters, Embassy Visa NOCs, and Experience Letters directly via Self-Service. Letters are generated digitally with a QR verification code within 1 business day (instant for standard salary certificates).",
+    answerAr: "يمكن للموظفين طلب شهادات الراتب ثنائية اللغة وخطابات البنوك وعدم الممانعة للسفارات وشهادات الخبرة عبر الخدمة الذاتية. تصدر الشهادات إلكترونياً برمز تحقق QR خلال يوم عمل واحد (وفورياً لشهادة الراتب القياسية).",
+  },
+  {
+    id: "NEDC-HR-POL-049", titleEn: "Social Protection Fund (SPF) & Payroll Deductions", titleAr: "صندوق الحماية الاجتماعية والاستقطاعات الشهرية", version: "v3.1", effective: "Jan 2026",
+    owner: "Payroll & Compensation", ownerAr: "الرواتب والتعويضات", classification: "Public", clause: "§2.1", chunks: 18, indexedAt: "2026-01-05",
+    keywords: ["spf", "pasi", "social protection", "pension", "deduction", "tax", "payday", "pay date", "bank", "iban", "حماية اجتماعية", "تقاعد", "استقطاع", "موعد الراتب", "آيبان"],
+    answerEn: "NEDC salaries are disbursed on the 25th of each calendar month (or the preceding Thursday if the 25th falls on a weekend). Under Oman's Social Protection Law, Omani employees contribute 7% of basic salary to SPF plus 1% to the Job Security Fund (JSF), while NEDC contributes the employer share.",
+    answerAr: "تُصرف رواتب موظفي نماء في اليوم 25 من كل شهر ميلادي (أو الخميس السابق إذا صادف عطلة نهاية الأسبوع). وفق قانون الحماية الاجتماعية العُماني، يساهم الموظف العُماني بنسبة 7% من الراتب الأساسي لصندوق الحماية الاجتماعية و1% لصندوق الأمان الوظيفي.",
+  },
+  {
+    id: "NEDC-HR-POL-061", titleEn: "Performance Appraisal, Promotions & Transfers", titleAr: "تقييم الأداء السنوي والترقيات والنقل الداخلي", version: "v2.3", effective: "Jan 2026",
+    owner: "Talent & Performance", ownerAr: "المواهب والأداء", classification: "Internal", clause: "§5.1 – §5.4", chunks: 21, indexedAt: "2026-01-10",
+    keywords: ["appraisal", "performance", "kpi", "rating", "promotion", "increment", "bonus", "transfer", "internal", "تقييم", "أداء", "ترقية", "علاوة", "مكافأة", "نقل"],
+    answerEn: "Per NEDC-HR-POL-061: Annual KPI goal setting happens in January, mid-year reviews in July, and final appraisals in December. Employees with 3+ years in their current grade and 'Exceeds Expectations' ratings are eligible for grade progression. Internal transfers across Muscat, Sohar, Nizwa, and Ibri require releasing and receiving manager sign-off.",
+    answerAr: "حسب السياسة NEDC-HR-POL-061: تُحدد أهداف الأداء السنوية في يناير، والمراجعة النصفية في يوليو، والتقييم النهائي في ديسمبر. يُشترط للترقية إكمال 3 سنوات في الدرجة الحالية مع تقييم متميز، ويتطلب النقل الداخلي موافقة المدير الحالي والمستقبل.",
+  },
+  {
+    id: "NEDC-IT-HR-010", titleEn: "HR & IT Service Desk, Password & Access Support", titleAr: "مكتب مساعدة الموارد البشرية وتقنية المعلومات", version: "v1.4", effective: "Jan 2026",
+    owner: "NEDC Shared Services", ownerAr: "الخدمات المشتركة", classification: "Public", clause: "§1.1", chunks: 12, indexedAt: "2026-01-04",
+    keywords: ["helpdesk", "support", "contact", "email", "phone", "password", "sso", "login", "oracle", "ebs", "دعم", "مساعدة", "تواصل", "كلمة المرور", "دخول"],
+    answerEn: "For urgent HR Operations support, you can escalate directly through this assistant (creating a tracked HR Case) or email hr.support@nedc.example.om (ext. 4400). For SSO/IT password resets, contact the IT Service Desk at ext. 4100.",
+    answerAr: "للدعم العاجل من الموارد البشرية يمكنك التصعيد مباشرة عبر هذا المساعد (لإنشاء تذكرة متابعة) أو مراسلة hr.support@nedc.example.om (تحويلة 4400). ولدعم الدخول الموحد وتقنية المعلومات تواصل على تحويلة 4100.",
   },
 ];
 
 export function searchPolicy(q: string, docs: PolicyDoc[] = POLICIES) {
   const t = q.toLowerCase();
+  const tokens = t.split(/[\s,?.!؟،]+/).filter((w) => w.length >= 3);
   const scored = docs
-    .map((d) => ({ d, s: d.keywords.reduce((a, k) => a + (t.includes(k.toLowerCase()) ? (k.length > 6 ? 2 : 1) : 0), 0) }))
-    .filter((x) => x.s > 0)
+    .map((d) => {
+      const kwScore = d.keywords.reduce((a, k) => a + (t.includes(k.toLowerCase()) ? (k.length > 5 ? 3 : 2) : 0), 0);
+      const textBlob = `${d.titleEn} ${d.titleAr} ${d.answerEn} ${d.answerAr}`.toLowerCase();
+      const tokScore = tokens.reduce((a, tok) => a + (textBlob.includes(tok) ? 0.5 : 0), 0);
+      return { d, s: kwScore + tokScore };
+    })
+    .filter((x) => x.s >= 1)
     .sort((a, b) => b.s - a.s);
-  return scored.map((x) => ({ doc: x.d, confidence: Math.min(0.992, 0.928 + x.s * 0.028) }));
+  return scored.map((x) => ({ doc: x.d, confidence: Math.min(0.992, 0.91 + Math.min(x.s, 6) * 0.013) }));
 }
 
 export const FINANCE = {

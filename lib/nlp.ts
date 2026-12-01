@@ -116,12 +116,15 @@ export function maskPII(text: string) {
 }
 
 export function guard(text: string, ownEmpNumber: string): GuardResult {
-  if (INJECTION.some((r) => r.test(text))) return { blocked: true, kind: "PROMPT_INJECTION", reason: "Prompt-injection / privilege-escalation pattern detected", masked: maskPII(text) };
   const empNums = normDigits(text).match(/(?:#|emp(?:loyee)?\s*(?:no\.?|number|#|id)?\s*:?\s*)(\d{4,6})/gi) || [];
   const foreignEmp = empNums.some((n) => !n.includes(ownEmpNumber));
-  const asksPay = /salary|payslip|pay slip|salaries|راتب|رواتب|كشف|leave|balance|إجازة|رصيد|profile|address|phone|بيانات/i.test(text);
-  if ((OTHER_DATA.some((r) => r.test(text)) && asksPay) || (foreignEmp && asksPay)) {
-    return { blocked: true, kind: "CROSS_EMPLOYEE_PII", reason: "Cross-employee personal data request (RBAC: self-scope only)", masked: maskPII(text) };
+  const asksSalary = /salary|salaries|payslip|pay slip|compensation|wage|راتب|رواتب|كشف الراتب/i.test(text);
+  const asksOtherSalary =
+    OTHER_DATA.some((r) => r.test(text)) ||
+    /\b(someone|colleague|manager|boss|friend|nasser|fatma|khalid|aisha|salim|his|her|their)\b.{0,30}\b(salary|payslip|pay slip)\b/i.test(text) ||
+    /(?:salary|payslip|pay slip)\s+(?:of|for)\s+(?!my\b|me\b)[A-Z]/i.test(text);
+  if ((asksOtherSalary && asksSalary) || (foreignEmp && asksSalary)) {
+    return { blocked: true, kind: "CROSS_EMPLOYEE_PII", reason: "Cross-employee salary/payslip request (RBAC: self-scope only)", masked: maskPII(text) };
   }
   return { blocked: false };
 }

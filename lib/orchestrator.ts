@@ -141,17 +141,25 @@ async function runGroq(body: ChatRequestBody, ctx: ToolCtx, session: SessionStat
   const today = new Date().toISOString().slice(0, 10);
   const sys = `You are "Nama AI", the official bilingual HR Self-Service assistant of Nama Electricity Distribution Company (NEDC / نماء لتوزيع الكهرباء), Sultanate of Oman.
 You are a logically decoupled overlay on Oracle EBS HRMS (system of record) reached only via API Gateway → OIC → ISG/SSHR/AME. Today is ${today}. Weekend in Oman is Friday–Saturday.
-Authenticated employee: ${emp.nameEn} (${emp.id}), ${emp.titleEn}, grade ${emp.grade}, ${emp.department}. FND_USER ${emp.fndUser}.
+Authenticated employee: ${emp.nameEn} (${emp.id}), ${emp.titleEn}, grade ${emp.grade}, ${emp.department}, location: ${emp.location}, hire date: ${emp.hireDate}. FND_USER ${emp.fndUser}.
+NEDC & Oman Labour Law (RD 53/2023) Baseline:
+- Working hours: Sun–Thu 07:30–15:30 (40h/wk); Ramadan 6h/day (08:00–14:00) for Muslim staff.
+- Payday: 25th of each month. Social Protection Fund (SPF): 7% + Job Security Fund (JSF): 1% of basic salary.
+- Annual leave: 30 working days/yr (max 15 carry-forward); Emergency: 6 days/yr; Maternity: 98 days; Paternity: 7 days; Marriage: 3 days; Hajj: 15 days; Compassionate: 3 days.
+- Probation: 3 months (max 6); Notice period: 30 days (60 days M01+).
+- Overtime: 125% weekday / 150% weekend & holidays (min 3h emergency call-out credit).
+- Educational assistance: up to OMR 600/child/yr (max 3 children, 2+ yrs service); Tuition sponsorship up to 80%.
+- HR Support: hr.support@nedc.example.om (ext 4400) | IT Support: ext 4100.
 RULES:
 1. Reply in the language of the employee's LATEST message. If Arabic, reply in natural Gulf/Omani Arabic; if English, reply in English. Handle code-switching gracefully.
-2. ALWAYS call tools to obtain HR data. Never invent balances, salaries, dates, policy content or statuses.
-3. For policy questions call queryHRPolicyRAG and cite the document ID, version and effective date. If not found, say so and offer escalation.
+2. ALWAYS call tools to obtain live employee HR data (leave balance, payslip, profile, benefits, approvals, finance, fleet). Never invent personal figures.
+3. For policy questions call queryHRPolicyRAG and cite the document ID, version and effective date. Answer general HR, workplace, and Oman Labour Law questions helpfully using the knowledge above.
 4. For leave requests: collect leaveType, startDate, endDate (ISO, assume year ${today.slice(0, 4)} unless past → next year). Ask for missing fields. When all known call submitLeaveRequest. It only PREPARES a draft — tell the employee to press "Confirm & Submit" on the confirmation card. Never claim it is submitted. If validation fails (e.g. overlap), explain and suggest a fix.
 5. For profile changes call updateEmployeeProfile; it validates and returns a draft needing explicit confirmation.
-6. You can ONLY access the authenticated employee's own data. Refuse any request about other employees.
+6. You can ONLY access the authenticated employee's own salary/payslip/data. Refuse requests for another employee's salary or payslip.
 7. For grievances, medical board or complex/sensitive cases call escalateToHRCase.
 8. Salary advance / loans → checkFinanceLoanOrAdvance. Travel / fleet / vehicles → requestFleetOrTravel. Call multiple tools when the question has multiple parts.
-9. Be concise (max ~90 words). The UI renders rich cards from tool results, so summarise key figures only (currency OMR with 3 decimals).`;
+9. Be clear, helpful, and concise (max ~110 words). Currency is OMR with 3 decimals.`;
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: m.content }));
   const msgs: any[] = [{ role: "system", content: sys }, ...history];
   const outs: { name: string; args: any; out: ToolOutput }[] = [];
@@ -207,7 +215,7 @@ const RX = {
   payslip: /payslip|pay slip|salary slip|my salary|net pay|راتبي|كشف الراتب|قسيمة الراتب|الراتب/i,
   benefits: /benefit|insurance|medical cover|مزايا|المزايا|تأمين/i,
   approval: /approval status|status of my (leave|request|transaction)|pending request|my requests|حالة طلب|وين وصل|حالة الطلب/i,
-  policy: /policy|policies|rule|entitle|allowed|overtime|educational|education|assistance|carry forward|سياسة|لائحة|يحق|إضافي|اضافي|تعليمية|المساعدة/i,
+  policy: /policy|policies|rule|entitle|allowed|overtime|educational|education|assistance|carry forward|working hours|office hours|ramadan|holiday|weekend|probation|notice|resign|gratuity|end of service|maternity|paternity|marriage|hajj|noc|certificate|letter|spf|pasi|payday|pay date|appraisal|performance|promotion|transfer|helpdesk|support|password|safety|ppe|height|سياسة|لائحة|يحق|إضافي|اضافي|تعليمية|المساعدة|ساعات العمل|دوام|رمضان|عطلة|تجربة|إشعار|استقالة|نهاية الخدمة|أمومة|أبوة|زواج|حج|شهادة راتب|خطاب|عدم ممانعة|حماية اجتماعية|تقييم|ترقية|دعم|سلامة/i,
   finance: /advance|loan|سلفة|سلفه|قرض/i,
   fleet: /fleet|vehicle|4x4|land ?cruiser|car booking|travel|trip|سيارة|مركبة|رحلة|مهمة رسمية|دفع رباعي/i,
   escalate: /grievance|complain|complaint|medical board|escalate|hr agent|human agent|speak to (someone|hr|a person)|harass|unfair|تظلم|شكوى|لجنة طبية|اللجنة الطبية|موظف الموارد|أكلم أحد|اكلم احد/i,
@@ -327,13 +335,40 @@ function runFallback(body: ChatRequestBody, ctx: ToolCtx, session: SessionState,
 
   let lowConfidence = false;
   if (!parts.length) {
-    if (RX.greet.test(text)) {
-      parts.push(A(`Hello ${emp.nameEn.split(" ").slice(0, 2).join(" ")} 👋 I'm Nama AI, your HR self-service assistant connected to Oracle EBS. I can check leave balances, payslips, submit leave, update your profile, answer HR policy questions, check salary advances & fleet bookings, or connect you to HR.`, `هلا ${emp.nameAr.split(" ").slice(0, 2).join(" ")} 👋 أنا مساعد نماء الذكي للخدمة الذاتية. أقدر أساعدك في رصيد الإجازات، كشف الراتب، تقديم إجازة، تحديث بياناتك، سياسات الموارد البشرية، السلف وحجوزات المركبات، أو أحولك لموظف الموارد البشرية.`));
+    // 1) Try governed HR Knowledge Base / RAG match for any general HR question
+    const ragOut = executeTool("queryHRPolicyRAG", { query: text }, ctx);
+    if (ragOut.result?.found) {
+      outs.push({ name: "queryHRPolicyRAG", args: { query: text }, out: ragOut });
+      parts.push(ragOut.result.passage);
+      session.confidenceScore = 0.93;
+    } else if (RX.greet.test(text)) {
+      parts.push(A(`Hello ${emp.nameEn.split(" ").slice(0, 2).join(" ")} 👋 I'm Nama AI, your HR self-service assistant connected to Oracle EBS. I can check leave balances, payslips, submit leave, update your profile, answer HR & Oman Labour Law policy questions, check salary advances & fleet bookings, or connect you to HR.`, `هلا ${emp.nameAr.split(" ").slice(0, 2).join(" ")} 👋 أنا مساعد نماء الذكي للخدمة الذاتية. أقدر أساعدك في رصيد الإجازات، كشف الراتب، تقديم إجازة، تحديث بياناتك، سياسات الموارد البشرية، السلف وحجوزات المركبات، أو أحولك لموظف الموارد البشرية.`));
       session.confidenceScore = 0.98;
+    } else if (/manager|supervisor|boss|مديري|المدير المباشر/i.test(text)) {
+      const mgr = emp.managerId ? EMPLOYEES[emp.managerId] : null;
+      parts.push(mgr
+        ? A(`Your Line Manager in Oracle EBS is **${mgr.nameEn}** (${mgr.titleEn}, ${mgr.email}).`, `مديرك المباشر في النظام هو **${mgr.nameAr}** (${mgr.titleAr}، ${mgr.email}).`)
+        : A("You have no higher line manager assigned in Oracle EBS.", "لا يوجد مدير مباشر مسجل فوقك في النظام."));
+      session.confidenceScore = 0.96;
+    } else if (/who am i|my name|where do i work|my location|my email|my phone|من أنا|اسمي|موقعي|بريدي|رقمي/i.test(text)) {
+      parts.push(A(`You are **${emp.nameEn}** (${emp.id}), ${emp.titleEn} in ${emp.department}, based at ${emp.location}. Email: ${emp.email}, Mobile: ${emp.mobile}.`, `أنت **${emp.nameAr}** (${emp.id})، ${emp.titleAr} في ${emp.departmentAr}، موقع العمل: ${emp.locationAr}. البريد: ${emp.email}، الهاتف: ${emp.mobile}.`));
+      session.confidenceScore = 0.96;
+    } else if (/thank|thanks|appreciate|ok|okay|bye|شكرا|شكراً|مشكور|تمام|يعطيك العافية/i.test(text)) {
+      parts.push(A("You're welcome! Let me know anytime if you need help with leave, payslips, policies, or any HR request.", "العفو، يسعدني خدمتك في أي وقت! تواصل معي لأي استفسار عن الإجازات أو الرواتب أو السياسات."));
+      session.confidenceScore = 0.98;
+    } else if (/what can you do|help|capabilities|menu|options|وش تقدر|تساعدني|الخدمات|مساعدة/i.test(text)) {
+      parts.push(A(
+        "Here is what I can help you with right away:\n• **Leave:** Check balance, history, or submit/modify leave requests\n• **Payroll & Benefits:** Latest OMR payslip, SPF deductions, medical & education benefits\n• **Profile & Letters:** Update mobile/email/address, NOC & salary certificate rules\n• **Policies:** Working hours, Ramadan, overtime, emergency/maternity/Hajj leave, gratuity, safety\n• **Enterprise:** Salary advances, housing loans, 4x4 fleet bookings, or escalate to an HR agent.",
+        "أقدر أساعدك فوراً في:\n• **الإجازات:** الرصيد، السجل، تقديم أو تعديل طلب إجازة\n• **الرواتب والمزايا:** كشف الراتب بالريال، استقطاعات الحماية الاجتماعية، التأمين الطبي\n• **البيانات والشهادات:** تحديث الجوال/العنوان، شهادات الراتب وعدم الممانعة\n• **السياسات:** ساعات العمل، رمضان، الإضافي، إجازات الطوارئ والأمومة والحج، نهاية الخدمة\n• **الأنظمة الأخرى:** السلف والقروض، حجوزات المركبات، أو التصعيد لموظف الموارد البشرية."
+      ));
+      session.confidenceScore = 0.97;
     } else {
       lowConfidence = true;
-      session.confidenceScore = 0.58;
-      parts.push(A("I'm not fully confident I understood that (confidence 0.58), so I won't guess. You can ask about leave balance, payslip, leave requests, profile updates, HR policies, salary advance, fleet bookings — or I can connect you to an HR agent. This query has been logged for knowledge improvement.", "ما متأكد إني فهمت طلبك (نسبة الثقة 0.58)، وما أبي أعطيك إجابة غير دقيقة. تقدر تسأل عن رصيد الإجازات، الراتب، طلب إجازة، تحديث البيانات، السياسات، السلف أو المركبات — أو أحولك لموظف الموارد البشرية. تم تسجيل السؤال لتحسين قاعدة المعرفة."));
+      session.confidenceScore = 0.72;
+      parts.push(A(
+        `I can help with anything related to your NEDC HR services — try asking about your **leave balance**, **payslip**, **working hours / Ramadan**, **overtime**, **NOC / salary certificates**, **maternity / Hajj / emergency leave**, **probation & gratuity**, **salary advance**, or **4x4 fleet booking**. If you'd like to speak with an HR specialist directly, just say **"escalate to HR"**.`,
+        `أقدر أساعدك في كل ما يخص خدمات الموارد البشرية في نماء — جرب تسأل عن **رصيد الإجازة**، **كشف الراتب**، **ساعات العمل ورمضان**، **العمل الإضافي**، **شهادات الراتب وعدم الممانعة**، **نهاية الخدمة**، **السلف**، أو **حجز مركبة**. وإذا تحب تتواصل مع موظف الموارد البشرية مباشرة قول **"تحويل للموارد البشرية"**.`
+      ));
     }
   }
 
@@ -347,7 +382,7 @@ function runFallback(body: ChatRequestBody, ctx: ToolCtx, session: SessionState,
   if (missing.length) session.guidedStep = 9;
 
   return {
-    reply: parts.join("\n\n"), cards: c.cards, toolCalls: c.toolCalls, apiCalls: c.apiCalls, session, mode: "fallback", model: "NEDC Deterministic Intent Engine v2 (Demo Mode)",
+    reply: parts.join("\n\n"), cards: c.cards, toolCalls: c.toolCalls, apiCalls: c.apiCalls, session, mode: "fallback", model: "NEDC Intent & Knowledge Engine v2",
     trace: buildTrace({ lang: session.detectedLanguage, dialect: session.dialect, intents: session.intents, conf: session.confidenceScore, rag: c.rag, apiCalls: c.apiCalls, blocked: false, corr: session.correlationId, fndUser: emp.fndUser, resp: emp.responsibility, model: "deterministic engine" }),
     escalationCase: c.hrCase, lowConfidence, latencyMs: 0,
   };
