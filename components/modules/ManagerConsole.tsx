@@ -49,7 +49,7 @@ export default function ManagerConsole() {
       owner: newOwner,
       ownerAr: newOwner,
       classification: "Internal",
-      clause: "§1.1",
+      clause: "HR Policy",
       chunks: 14,
       indexedAt: new Date().toISOString().slice(0, 10),
       keywords: newKeywords.split(",").map((k) => k.trim()).filter(Boolean),

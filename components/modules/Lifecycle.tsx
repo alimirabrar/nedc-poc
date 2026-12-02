@@ -469,11 +469,9 @@ export default function Lifecycle() {
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center ${isSelected ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-700"}`}>
-                  {stg.id}
-                </span>
+                <span className={`w-2.5 h-2.5 rounded-full ${isSelected ? "bg-brand-500" : "bg-slate-300"}`} />
                 <span className="text-[11px] text-slate-500">
-                  {L("Score", "الدرجة")} <b className={`tabular-nums ${isSelected ? "text-brand-700" : "text-navy"}`}>{stg.score}</b>
+                  {L("Priority", "الأولوية")} <b className={`tabular-nums ${isSelected ? "text-brand-700" : "text-navy"}`}>{stg.score}</b>
                 </span>
               </div>
               <div className="text-[12.5px] font-semibold text-slate-800 leading-snug line-clamp-2">
@@ -495,7 +493,7 @@ export default function Lifecycle() {
         <div className="xl:col-span-2 panel p-5 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
             <div className="min-w-0">
-              <div className="font-bold text-base text-navy">{ar ? selectedStage.nameAr : selectedStage.nameEn}</div>
+              <div className="font-bold text-base text-navy">{(ar ? selectedStage.nameAr : selectedStage.nameEn).replace(/^[0-9٠-٩]+\.\s*/, "")}</div>
               <div className="text-xs text-slate-500 mt-0.5">{ar ? selectedStage.descAr : selectedStage.descEn}</div>
             </div>
             <div className="flex items-center gap-2 shrink-0">

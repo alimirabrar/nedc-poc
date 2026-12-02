@@ -126,7 +126,7 @@ export function CompliancePosture({ L }: { L: LFn }) {
       <div className="panel p-5 xl:col-span-3 animate-fadeUp flex flex-col">
         <ChartHeader
           title={L("Tender Requirement Coverage (NEDC/2026/146)", "تغطية متطلبات المناقصة (NEDC/2026/146)")}
-          sub={L("Mandatory Technical Criteria (1.1–12.1) & Scope Specs (A–L)", "المعايير الفنية الإلزامية (1.1–12.1) ومواصفات النطاق (A–L)")}
+          sub={L("Enterprise Technical Criteria & Scope Coverage", "المعايير الفنية وتغطية النطاق المؤسسي")}
         />
         <div className="flex-1 grid grid-cols-3 gap-2 place-items-center content-center pt-2">
           <RadialGauge value={11} max={11} suffix="" size={130} stroke={11} color={CHART.red} sub={L("of 11 sections", "من 11 قسماً")} label={L("Mandatory Req", "المتطلبات الإلزامية")} />

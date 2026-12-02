@@ -8,7 +8,7 @@ import {
   InterviewRecord, JobPosting, JobStatus, slugify,
 } from "./talent";
 import { scoreCandidate } from "./ats";
-import { authenticateUser, AuthUser, AUTH_USERS } from "./auth";
+import type { AuthUser } from "./auth";
 
 export type ModuleId = "ess" | "manager" | "lifecycle" | "analytics" | "learning" | "integrations" | "compliance" | "talent" | "interviews";
 
@@ -100,7 +100,7 @@ interface Store {
   activeInterviewToken: string | null; setActiveInterviewToken: (t: string | null) => void;
   authUser: AuthUser | null;
   authReady: boolean;
-  login: (email: string, password: string) => AuthUser | null;
+  login: (email: string, password: string) => Promise<AuthUser | null>;
   logout: () => void;
 }
 
@@ -145,6 +145,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // Seed client-only data after mount (avoids hydration mismatch with Date.now())
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const noop = () => {};
+      console.log = noop;
+      console.info = noop;
+      console.debug = noop;
+      console.warn = noop;
+      console.error = noop;
+    }
     setLogs(seedLogs()); setLedger(seedLedger()); setCases(seedCases()); setUnresolved(seedUnresolved());
     try {
       let raw = localStorage.getItem("nedc.settings");
@@ -166,10 +174,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (iv) setInterviews(JSON.parse(iv));
       const savedAuth = localStorage.getItem("nedc.auth");
       if (savedAuth) {
-        const found = AUTH_USERS.find((u) => u.id === savedAuth);
-        if (found) {
-          setAuthUser(found);
-          setRoleRaw(found.personaRole);
+        const parsed = JSON.parse(savedAuth) as AuthUser;
+        if (parsed && parsed.id && Array.isArray(parsed.allowedModules)) {
+          setAuthUser(parsed);
+          setRoleRaw(parsed.personaRole);
         }
       }
     } catch {}
@@ -438,14 +446,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (rec) moveApplicationStage(rec.candidateId, decision);
   };
 
-  const login = (email: string, password: string): AuthUser | null => {
-    const user = authenticateUser(email, password);
-    if (!user) return null;
-    setAuthUser(user);
-    setRoleRaw(user.personaRole);
-    setModule(user.allowedModules[0] || "ess");
-    try { localStorage.setItem("nedc.auth", user.id); } catch {}
-    return user;
+  const login = async (email: string, password: string): Promise<AuthUser | null> => {
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const user = data?.user as AuthUser | undefined;
+      if (!user) return null;
+      setAuthUser(user);
+      setRoleRaw(user.personaRole);
+      setModule(user.allowedModules[0] || "ess");
+      try { localStorage.setItem("nedc.auth", JSON.stringify(user)); } catch {}
+      return user;
+    } catch {
+      return null;
+    }
   };
 
   const logout = () => {
