@@ -163,7 +163,13 @@ export default function LiveInterviewRoom({
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = interviewLang === "ar" ? "ar-OM" : "en-US";
+      const targetLang = interviewLang === "ar" ? "ar-SA" : "en-US";
+      u.lang = targetLang;
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const match =
+        voices.find((v) => v.lang.toLowerCase().startsWith(interviewLang)) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(interviewLang === "ar" ? "ar" : "en"));
+      if (match) u.voice = match;
       u.rate = 1.02;
       u.onstart = () => setAiSpeaking(true);
       u.onend = () => {

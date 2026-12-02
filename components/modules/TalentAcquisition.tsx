@@ -358,19 +358,13 @@ export default function TalentAcquisition() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setLiveToken(selectedApp.interviewToken)}
-                      className="btn-primary text-xs"
-                    >
-                      <Radio size={14} /> {L("Launch NAMA Live AI Interview", "إطلاق مقابلة نماء المباشرة")}
-                    </button>
                     <a
                       href={`/interview/${encodeURIComponent(selectedApp.interviewToken)}?name=${encodeURIComponent(selectedApp.fullName)}&role=${encodeURIComponent(selectedApp.jobTitle)}&email=${encodeURIComponent(selectedApp.email)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="btn-ghost text-xs"
+                      className="btn-primary text-xs"
                     >
-                      <ExternalLink size={13} /> {L("Open Candidate Link", "فتح رابط المرشح")}
+                      <ExternalLink size={13} /> {L("Open Interview Link", "فتح رابط المقابلة")}
                     </a>
                   </div>
                 </div>

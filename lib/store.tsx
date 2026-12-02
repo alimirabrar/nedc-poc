@@ -8,6 +8,7 @@ import {
   InterviewRecord, JobPosting, JobStatus, slugify,
 } from "./talent";
 import { scoreCandidate } from "./ats";
+import { authenticateUser, AuthUser, AUTH_USERS } from "./auth";
 
 export type ModuleId = "ess" | "manager" | "lifecycle" | "analytics" | "learning" | "integrations" | "compliance" | "talent" | "interviews";
 
@@ -97,6 +98,10 @@ interface Store {
   saveInterview: (rec: InterviewRecord) => void;
   decideInterview: (interviewId: string, decision: "Shortlisted" | "Rejected") => void;
   activeInterviewToken: string | null; setActiveInterviewToken: (t: string | null) => void;
+  authUser: AuthUser | null;
+  authReady: boolean;
+  login: (email: string, password: string) => AuthUser | null;
+  logout: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -130,6 +135,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [applications, setApplications] = useState<CandidateApplication[]>(INITIAL_APPLICATIONS);
   const [interviews, setInterviews] = useState<InterviewRecord[]>(INITIAL_INTERVIEWS);
   const [activeInterviewToken, setActiveInterviewToken] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const runRef = useRef(0);
   const sessionsRef = useRef<Record<string, SessionState | null>>({});
 
@@ -157,7 +164,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (a) setApplications(JSON.parse(a));
       const iv = localStorage.getItem("nedc.interviews");
       if (iv) setInterviews(JSON.parse(iv));
+      const savedAuth = localStorage.getItem("nedc.auth");
+      if (savedAuth) {
+        const found = AUTH_USERS.find((u) => u.id === savedAuth);
+        if (found) {
+          setAuthUser(found);
+          setRoleRaw(found.personaRole);
+        }
+      }
     } catch {}
+    setAuthReady(true);
     fetch("/api/chat").then((r) => r.json()).then((d) => setGroqServer(!!d.groqConfigured)).catch(() => {});
     fetch("/api/interview").then((r) => r.json()).then((d) => setGeminiServer(!!d.geminiConfigured)).catch(() => {});
   }, []);
@@ -422,12 +438,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (rec) moveApplicationStage(rec.candidateId, decision);
   };
 
+  const login = (email: string, password: string): AuthUser | null => {
+    const user = authenticateUser(email, password);
+    if (!user) return null;
+    setAuthUser(user);
+    setRoleRaw(user.personaRole);
+    setModule(user.allowedModules[0] || "ess");
+    try { localStorage.setItem("nedc.auth", user.id); } catch {}
+    return user;
+  };
+
+  const logout = () => {
+    setAuthUser(null);
+    setModule("ess");
+    try { localStorage.removeItem("nedc.auth"); } catch {}
+  };
+
   const value: Store = useMemo(() => ({
     lang, setLang, L, role, setRole, persona, module, setModule, chats, busy, sendChat, confirmCard, cancelCard, session, telemetry, logs, log, ledger, decide, cases, resolveCase,
     notifications, markAllRead, unresolved, setUnresolvedStatus, policies, addPolicy, settings, setSettings, groqServer, geminiServer, enrolled, enroll, highlight, jump, settingsOpen, setSettingsOpen,
     jobs, createJob, toggleJobStatus, applications, applyToJob, moveApplicationStage, interviews, saveInterview, decideInterview, activeInterviewToken, setActiveInterviewToken,
+    authUser, authReady, login, logout,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [lang, L, role, persona, module, chats, busy, session, telemetry, logs, ledger, cases, notifications, unresolved, policies, settings, groqServer, geminiServer, enrolled, highlight, settingsOpen, jobs, applications, interviews, activeInterviewToken]);
+  }), [lang, L, role, persona, module, chats, busy, session, telemetry, logs, ledger, cases, notifications, unresolved, policies, settings, groqServer, geminiServer, enrolled, highlight, settingsOpen, jobs, applications, interviews, activeInterviewToken, authUser, authReady]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

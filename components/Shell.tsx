@@ -1,9 +1,11 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Bell, Bot, Briefcase, Cable, ChevronDown, ChevronRight, GraduationCap, KeyRound, LineChart, Settings, ShieldCheck, Workflow, X, ClipboardCheck, Languages, Server, Menu, PanelLeftClose, PanelLeftOpen, Check, Sparkles, BellOff, Radio } from "lucide-react";
+import { Bell, Bot, Briefcase, Cable, ChevronDown, ChevronRight, GraduationCap, KeyRound, LineChart, LogOut, Settings, ShieldCheck, Workflow, X, ClipboardCheck, Languages, Server, Menu, PanelLeftClose, PanelLeftOpen, Check, Sparkles, BellOff, Radio } from "lucide-react";
 import { StoreProvider, useStore, ModuleId } from "@/lib/store";
+import { canAccessModule } from "@/lib/auth";
 import type { Role } from "@/lib/types";
 import { EMPLOYEES, ROLE_PERSONA } from "@/lib/ebs";
+import SignInGate from "./SignInGate";
 import EssWorkspace from "./modules/EssWorkspace";
 import ManagerConsole from "./modules/ManagerConsole";
 import Lifecycle from "./modules/Lifecycle";
@@ -84,6 +86,11 @@ function App() {
   // close the mobile drawer whenever the module changes
   useEffect(() => { setMobileOpen(false); }, [module]);
 
+  if (!s.authReady) return null;
+  if (!s.authUser) return <SignInGate />;
+
+  const activeModule: ModuleId = canAccessModule(s.authUser, module) ? module : "ess";
+
   return (
     <div className="h-screen flex overflow-hidden bg-[rgb(var(--canvas))]">
       {/* Desktop sidebar */}
@@ -115,15 +122,15 @@ function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         <Header onMenu={() => setMobileOpen(true)} />
         <main className="flex-1 min-h-0 overflow-y-auto scroll-thin">
-          <div key={module} className="h-full animate-fadeUp">
-            {module === "ess" && <EssWorkspace />}
-            {module === "talent" && <TalentAcquisition />}
-            {module === "interviews" && <InterviewIntelligence />}
-            {module === "manager" && s.role !== "employee" && <ManagerConsole />}
-            {module === "lifecycle" && <Lifecycle />}
-            {module === "analytics" && <Analytics />}
-            {module === "learning" && <Learning />}
-            {module === "integrations" && <Integrations />}
+          <div key={activeModule} className="h-full animate-fadeUp">
+            {activeModule === "ess" && <EssWorkspace />}
+            {activeModule === "talent" && canAccessModule(s.authUser, "talent") && <TalentAcquisition />}
+            {activeModule === "interviews" && canAccessModule(s.authUser, "interviews") && <InterviewIntelligence />}
+            {activeModule === "manager" && canAccessModule(s.authUser, "manager") && <ManagerConsole />}
+            {activeModule === "lifecycle" && canAccessModule(s.authUser, "lifecycle") && <Lifecycle />}
+            {activeModule === "analytics" && canAccessModule(s.authUser, "analytics") && <Analytics />}
+            {activeModule === "learning" && canAccessModule(s.authUser, "learning") && <Learning />}
+            {activeModule === "integrations" && canAccessModule(s.authUser, "integrations") && <Integrations />}
           </div>
         </main>
       </div>
@@ -140,7 +147,7 @@ function Sidebar({ expanded, pinned, onTogglePin, onClose }: { expanded: boolean
   const groups = NAV_GROUPS.map((g) => ({
     ...g,
     items: g.ids
-      .filter((id) => !(s.role === "employee" && id === "manager"))
+      .filter((id) => canAccessModule(s.authUser, id))
       .map((id) => NAV.find((x) => x.id === id)!)
       .filter(Boolean),
   })).filter((g) => g.items.length > 0);
@@ -315,28 +322,39 @@ function Header({ onMenu }: { onMenu: () => void }) {
         <button onClick={() => setRoleOpen(!roleOpen)} className={`flex items-center gap-2.5 rounded-xl ps-1 pe-2 py-1 transition hover:bg-slate-50 ${roleOpen ? "bg-slate-50" : ""}`}>
           <span className="w-9 h-9 rounded-[10px] bg-gradient-to-br from-ink-700 to-ink-900 text-white text-[12px] font-bold flex items-center justify-center ring-2 ring-white shadow-xs">{s.persona.initials}</span>
           <span className="text-start leading-tight hidden md:block">
-            <span className="block text-[13px] font-semibold text-navy">{lang === "ar" ? s.persona.nameAr : s.persona.nameEn}</span>
-            <span className="block text-[11px] text-brand-600 font-semibold">{L(roleDef.en, roleDef.ar)}</span>
+            <span className="block text-[13px] font-semibold text-navy">{lang === "ar" ? (s.authUser?.nameAr ?? s.persona.nameAr) : (s.authUser?.nameEn ?? s.persona.nameEn)}</span>
+            <span className="block text-[11px] text-brand-600 font-semibold">{s.authUser ? L(s.authUser.titleEn, roleDef.ar) : L(roleDef.en, roleDef.ar)}</span>
           </span>
           <ChevronDown size={15} className={`hidden sm:block text-slate-400 transition ${roleOpen ? "rotate-180" : ""}`} />
         </button>
         {roleOpen && (
           <div className="absolute end-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] popover p-1.5">
-            <div className="px-3 pt-2 pb-2 eyebrow flex items-center gap-1.5 !normal-case !tracking-normal !text-[11.5px] !text-slate-500"><KeyRound size={13} /> {L("Role Switcher (SSO persona · FND Responsibility)", "تبديل الدور (هوية الدخول الموحد)")}</div>
-            {ROLES.map((r) => {
-              const e = EMPLOYEES[ROLE_PERSONA[r.id]];
-              const on = s.role === r.id;
-              return (
-                <button key={r.id} onClick={() => { s.setRole(r.id); setRoleOpen(false); if (r.id === "manager" || r.id === "hr") s.setModule("manager"); if (r.id === "executive") s.setModule("analytics"); if (r.id === "employee") s.setModule("ess"); }} className={`w-full text-start p-2.5 rounded-xl flex gap-3 items-center transition ${on ? "bg-brand-50" : "hover:bg-slate-50"}`}>
-                  <span className={`w-9 h-9 rounded-[10px] text-[12px] font-bold flex items-center justify-center shrink-0 ${on ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-600"}`}>{e.initials}</span>
-                  <span className="leading-tight min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold text-navy truncate">{L(r.en, r.ar)} — {lang === "ar" ? e.nameAr : e.nameEn}</span>
-                    <span className="block text-[11px] text-slate-500 mt-0.5 leading-snug">{lang === "ar" ? e.titleAr : e.titleEn} · <span className="mono">{e.responsibility}</span></span>
-                  </span>
-                  {on && <Check size={16} className="text-brand-600 shrink-0" />}
-                </button>
-              );
-            })}
+            <div className="px-3 pt-2 pb-2 border-b border-slate-100 mb-1">
+              <div className="text-[12.5px] font-semibold text-navy">{lang === "ar" ? s.authUser?.nameAr : s.authUser?.nameEn}</div>
+              <div className="text-[11px] text-slate-500">{s.authUser?.email} · <span className="uppercase font-semibold text-brand-600">{s.authUser?.appRole}</span></div>
+            </div>
+            {s.authUser?.appRole === "superadmin" && (
+              <>
+                <div className="px-3 pt-1.5 pb-1.5 eyebrow flex items-center gap-1.5 !normal-case !tracking-normal !text-[11.5px] !text-slate-500"><KeyRound size={13} /> {L("Role Switcher (Super Admin)", "تبديل الدور (المشرف العام)")}</div>
+                {ROLES.map((r) => {
+                  const e = EMPLOYEES[ROLE_PERSONA[r.id]];
+                  const on = s.role === r.id;
+                  return (
+                    <button key={r.id} onClick={() => { s.setRole(r.id); setRoleOpen(false); if (r.id === "manager" || r.id === "hr") s.setModule("manager"); if (r.id === "executive") s.setModule("analytics"); if (r.id === "employee") s.setModule("ess"); }} className={`w-full text-start p-2.5 rounded-xl flex gap-3 items-center transition ${on ? "bg-brand-50" : "hover:bg-slate-50"}`}>
+                      <span className={`w-9 h-9 rounded-[10px] text-[12px] font-bold flex items-center justify-center shrink-0 ${on ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-600"}`}>{e.initials}</span>
+                      <span className="leading-tight min-w-0 flex-1">
+                        <span className="block text-[13px] font-semibold text-navy truncate">{L(r.en, r.ar)} — {lang === "ar" ? e.nameAr : e.nameEn}</span>
+                        <span className="block text-[11px] text-slate-500 mt-0.5 leading-snug">{lang === "ar" ? e.titleAr : e.titleEn} · <span className="mono">{e.responsibility}</span></span>
+                      </span>
+                      {on && <Check size={16} className="text-brand-600 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </>
+            )}
+            <button onClick={() => { setRoleOpen(false); s.logout(); }} className="w-full mt-1 text-start px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-[12.5px] font-semibold text-rose-600 hover:bg-rose-50 transition">
+              <LogOut size={14} /> {L("Sign Out", "تسجيل الخروج")}
+            </button>
           </div>
         )}
       </div>

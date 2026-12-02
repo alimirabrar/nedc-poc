@@ -258,9 +258,9 @@ function MatrixTooltip({ active, payload, lang, L }: any) {
 }
 
 export default function Lifecycle() {
-  const { L, lang, log } = useStore();
+  const { L, lang, log, jobs, applications, interviews, ledger, enrolled, cases, jump } = useStore();
   const ar = lang === "ar";
-  const [selectedStage, setSelectedStage] = useState<Stage>(STAGES[3]); // Default to Leave & Attendance
+  const [selectedStage, setSelectedStage] = useState<Stage>(STAGES[0]); // Default to Recruitment & Intake
   const [simulating, setSimulating] = useState(false);
   const [activeStepIdx, setActiveStepIdx] = useState<number | null>(null);
   const [doneRun, setDoneRun] = useState<number | null>(null);
@@ -595,6 +595,32 @@ export default function Lifecycle() {
               </div>
             </div>
           </div>
+
+          {/* Live Portal Integration Link for this stage */}
+          {(() => {
+            const map: Record<number, { count: string; target: any; labelEn: string; labelAr: string }> = {
+              1: { count: `${jobs.length} jobs · ${applications.length} candidates · ${interviews.length} interviews`, target: "talent", labelEn: "Open Talent & Hiring", labelAr: "فتح التوظيف" },
+              2: { count: `${applications.filter((a) => a.stage === "Offer" || a.stage === "Hired").length} onboarding · ${enrolled.length} safety courses`, target: "talent", labelEn: "Open Onboarding Pipeline", labelAr: "فتح مسار التهيئة" },
+              3: { count: `${ledger.filter((l) => l.type === "PROFILE").length} profile transactions`, target: "ess", labelEn: "Open Self-Service", labelAr: "فتح الخدمة الذاتية" },
+              4: { count: `${ledger.filter((l) => l.type === "LEAVE").length} leave requests in AME`, target: "ess", labelEn: "Open Leave & Attendance", labelAr: "فتح الإجازات" },
+              5: { count: `OMR Payroll Archive · ISG Connected`, target: "ess", labelEn: "Open Payroll Assistant", labelAr: "فتح الرواتب" },
+              6: { count: `Oracle OAB Enrolments Active`, target: "ess", labelEn: "Open Benefits", labelAr: "فتح المزايا" },
+              7: { count: `${enrolled.length} enrolled courses`, target: "learning", labelEn: "Open LMS Platform", labelAr: "فتح منصة التعلم" },
+              8: { count: `Corporate KPI & Sentiment Active`, target: "analytics", labelEn: "Open Performance Analytics", labelAr: "فتح تحليلات الأداء" },
+              9: { count: `${applications.length} mobility & talent records`, target: "talent", labelEn: "Open Career Mobility", labelAr: "فتح الترقيات" },
+              10: { count: `${cases.length} HR desk cases`, target: "ess", labelEn: "Open HR Case Handover", labelAr: "فتح مكتب الموارد" },
+            };
+            const info = map[selectedStage.id];
+            return (
+              <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 space-y-2 text-xs">
+                <div className="font-bold text-navy">{L("Live Operational State", "الحالة التشغيلية المباشرة")}</div>
+                <div className="text-slate-600">{info.count}</div>
+                <button onClick={() => jump(info.target)} className="btn-primary !py-1.5 w-full justify-center text-xs">
+                  {L(info.labelEn, info.labelAr)}
+                </button>
+              </div>
+            );
+          })()}
 
           {/* Before vs after effort */}
           <div className="rounded-xl border border-slate-200 p-3 space-y-2.5">

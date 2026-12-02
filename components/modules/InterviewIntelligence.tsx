@@ -92,18 +92,10 @@ export default function InterviewIntelligence() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             onClick={() => setLinkModalOpen(true)}
-            className="btn-ghost text-xs bg-white/10 text-white border-white/20 hover:bg-white/20"
+            className="btn-primary text-xs"
           >
             <Link2 size={14} /> {L("Create Interview Link", "إنشاء رابط مقابلة")}
           </button>
-          {applications[0] && (
-            <button
-              onClick={() => setLiveToken(applications[0].interviewToken)}
-              className="btn-primary text-xs"
-            >
-              <Radio size={14} /> {L("Start NAMA Live Interview", "بدء مقابلة نماء المباشرة")}
-            </button>
-          )}
         </div>
       </div>
 
@@ -229,12 +221,6 @@ export default function InterviewIntelligence() {
                 </div>
 
                 <div className="flex flex-wrap gap-2 shrink-0">
-                  <button
-                    onClick={() => setLiveToken(selected.token)}
-                    className="btn-ghost text-xs"
-                  >
-                    <Radio size={13} /> {L("Re-run NAMA Live", "إعادة المقابلة")}
-                  </button>
                   <button
                     onClick={() => setDecisionModal("Rejected")}
                     className="btn-danger !py-1.5 text-xs"

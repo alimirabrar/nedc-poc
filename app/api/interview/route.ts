@@ -5,31 +5,42 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const FALLBACK_GEMINI_MODEL = "gemini-2.0-flash";
 
-async function callGemini(apiKey: string, prompt: string): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 900,
-        responseMimeType: "application/json",
-      },
-    }),
-    signal: AbortSignal.timeout(18000),
-  });
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 140)}`);
+async function callGemini(apiKey: string, prompt: string): Promise<{ text: string; model: string }> {
+  const models = Array.from(new Set([PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL]));
+  let lastErr = "Gemini call failed";
+
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.35,
+            maxOutputTokens: 1000,
+            responseMimeType: "application/json",
+          },
+        }),
+        signal: AbortSignal.timeout(18000),
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        lastErr = `Gemini ${model} HTTP ${res.status}: ${errText.slice(0, 120)}`;
+        continue;
+      }
+      const json = await res.json();
+      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text) return { text, model };
+    } catch (e: any) {
+      lastErr = String(e?.message || e);
+    }
   }
-  const json = await res.json();
-  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error("Empty Gemini response");
-  return text;
+  throw new Error(lastErr);
 }
 
 function parseJsonSafe<T>(raw: string): T | null {
@@ -45,7 +56,7 @@ export async function GET() {
   return NextResponse.json({
     service: "NAMA Live AI Interview Engine",
     configured: Boolean(process.env.GEMINI_API_KEY),
-    model: GEMINI_MODEL,
+    model: PRIMARY_GEMINI_MODEL,
   });
 }
 
@@ -70,8 +81,13 @@ export async function POST(req: NextRequest) {
       const isDeveloper = detectDeveloperRole(jobTitle, requiredSkills);
       if (apiKey) {
         try {
+          const langRule =
+            lang === "ar"
+              ? "CRITICAL: ALL output text (greeting and every question prompt) MUST be written strictly in natural Arabic script (العربية). Do NOT write questions in English."
+              : "Write the greeting and all questions in clear professional English.";
           const prompt = `You are NAMA Live AI, a professional bilingual interviewer at Nama Electricity Distribution Company (NEDC), Oman.
-Generate 4 structured interview questions in ${lang === "ar" ? "Arabic" : "English"} for ${candidateName} applying for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering, Safety, Teamwork"}).
+${langRule}
+Generate 4 structured interview questions for ${candidateName} applying for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering, Safety, Teamwork"}).
 ${isDeveloper
   ? "Because this is a technical/developer/integration role, Questions 3 and 4 MUST be hands-on coding or SQL/API architecture problems suitable for a live coding canvas."
   : "Because this is an electricity/utility/operations role, all 4 questions should be conversational voice-to-voice engineering, safety, and problem-solving questions."}
@@ -85,17 +101,21 @@ Return STRICT JSON:
     { "category": "${isDeveloper ? "coding" : "problem_solving"}", "prompt": "..." }
   ]
 }`;
-          const raw = await callGemini(apiKey, prompt);
-          const parsed = parseJsonSafe<{ greeting: string; questions: { category: string; prompt: string }[] }>(raw);
+          const { text, model } = await callGemini(apiKey, prompt);
+          const parsed = parseJsonSafe<{ greeting: string; questions: { category: string; prompt: string }[] }>(text);
           if (parsed?.questions?.length) {
-            return NextResponse.json({ mode: "live", isDeveloper, ...parsed });
+            // Verify Arabic script if lang === "ar"
+            const hasArabic = /[\u0600-\u06FF]/.test(parsed.questions[0]?.prompt || "");
+            if (lang !== "ar" || hasArabic) {
+              return NextResponse.json({ mode: "live", model, isDeveloper, ...parsed });
+            }
           }
         } catch {
-          // Fall through
+          // Fall through to deterministic questions
         }
       }
 
-      const sk = requiredSkills.slice(0, 3).join(", ") || "utility operations";
+      const sk = requiredSkills.slice(0, 3).join(", ") || (lang === "ar" ? "عمليات الشبكة الكهربائية" : "utility operations");
       const questions =
         lang === "ar"
           ? [
@@ -151,7 +171,12 @@ Return STRICT JSON:
 
       if (apiKey && combinedAnswer.length > 2) {
         try {
+          const langRule =
+            lang === "ar"
+              ? "Respond strictly in Arabic script (العربية) for spokenReply."
+              : "Respond in clear English for spokenReply.";
           const prompt = `You are NAMA Live AI evaluating a candidate for "${jobTitle}" at Nama Electricity Distribution Company.
+${langRule}
 Question asked: "${question}"
 Candidate's answer: "${combinedAnswer}"
 ${nextQuestion ? `Next question to transition into naturally: "${nextQuestion}"` : "This was the final question. Thank the candidate warmly."}
@@ -161,8 +186,8 @@ Return STRICT JSON:
   "feedback": "<concise 1-sentence evaluation note for the HR scorecard>",
   "spokenReply": "<1-2 concise natural spoken sentences acknowledging their answer${nextQuestion ? " and asking the next question" : " and concluding the interview"}>"
 }`;
-          const raw = await callGemini(apiKey, prompt);
-          const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(raw);
+          const { text } = await callGemini(apiKey, prompt);
+          const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
           if (parsed && typeof parsed.score === "number") {
             return NextResponse.json({ mode: "live", ...parsed });
           }
@@ -186,7 +211,7 @@ Return STRICT JSON:
         ? "شكراً جزيلاً لك. لقد أنهينا جميع الأسئلة، ويمكنك الآن إنهاء المقابلة لإصدار التقرير."
         : "Thank you very much. That completes all interview questions — you can now submit to generate your evaluation report.";
 
-      return NextResponse.json({ mode: "fallback", model: "NEDC Structured Interviewer", score, feedback, spokenReply });
+      return NextResponse.json({ mode: "structured", score, feedback, spokenReply });
     }
 
     if (action === "complete") {
@@ -207,10 +232,10 @@ Return STRICT JSON:
   },
   "summary": "<2-3 sentence executive summary for the HR panel>"
 }`;
-          const raw = await callGemini(apiKey, prompt);
-          const parsed = parseJsonSafe<any>(raw);
+          const { text } = await callGemini(apiKey, prompt);
+          const parsed = parseJsonSafe<any>(text);
           if (parsed && typeof parsed.overallScore === "number") {
-            return NextResponse.json({ mode: "gemini", model: GEMINI_MODEL, ...parsed });
+            return NextResponse.json({ mode: "live", ...parsed });
           }
         } catch {
           // Fall through
@@ -226,8 +251,7 @@ Return STRICT JSON:
         turns.find((t) => t.category === cat)?.score ?? avg;
 
       return NextResponse.json({
-        mode: "fallback",
-        model: "NEDC Structured Interviewer",
+        mode: "structured",
         overallScore: avg,
         recommendation,
         criteria: {
@@ -236,7 +260,7 @@ Return STRICT JSON:
           job_requirements_alignment: byCat("role"),
           problem_solving: byCat("problem_solving"),
         },
-        summary: `${candidateName} completed the structured AI interview for ${jobTitle} with an overall score of ${avg}/100. Scores are advisory only and await human HR/hiring-manager review.`,
+        summary: `${candidateName} completed the structured NAMA Live AI interview for ${jobTitle} with an overall score of ${avg}/100. Scores are advisory only and await human HR/hiring-manager review.`,
       });
     }
 

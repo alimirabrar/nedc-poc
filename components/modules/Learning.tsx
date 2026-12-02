@@ -1,6 +1,6 @@
 "use client";
 import React, { useMemo, useState } from "react";
-import { GraduationCap, Award, BookOpen, CheckCircle2, Clock, Sparkles, ShieldCheck, Cpu, Lock, Users, Target, TrendingUp, Circle } from "lucide-react";
+import { GraduationCap, Award, BookOpen, CheckCircle2, Clock, Sparkles, ShieldCheck, Cpu, Lock, Users, Target, TrendingUp, Circle, Play, Printer, X, ChevronRight } from "lucide-react";
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip } from "recharts";
 import { useStore } from "@/lib/store";
 import { CHART, ChartTooltip, Legend, ClientOnly, CountUp, RadialGauge } from "@/components/charts/Charts";
@@ -84,6 +84,118 @@ const COURSES: Course[] = [
   },
 ];
 
+interface Lesson {
+  id: string;
+  chapterEn: string;
+  chapterAr: string;
+  titleEn: string;
+  titleAr: string;
+  minutes: number;
+  bodyEn: string;
+  bodyAr: string;
+}
+
+const CURRICULUM: Record<string, Lesson[]> = {
+  "CRS-HV-01": [
+    {
+      id: "hv-1",
+      chapterEn: "Chapter 1 · Isolation & LOTO",
+      chapterAr: "الفصل ١ · العزل الآمن",
+      titleEn: "132/33kV Switching & Lockout/Tagout Procedures",
+      titleAr: "إجراءات الفصل والوصل والعزل الآمن لمحطات 132/33 ك.ف",
+      minutes: 25,
+      bodyEn: "Before entering any high-voltage bay, verify circuit de-energization with a calibrated HV voltage detector, apply personal earth leads, and lock the isolator with a numbered LOTO padlock.",
+      bodyAr: "قبل دخول أي خلية جهد عالٍ، يجب التحقق من انقطاع الجهد بجهاز فحص معتمد، وتوصيل التأريض الوقائي، وتثبيت قفل العزل الشخصي المرقم.",
+    },
+    {
+      id: "hv-2",
+      chapterEn: "Chapter 2 · Arc Flash & PPE",
+      chapterAr: "الفصل ٢ · الوقاية الشخصية",
+      titleEn: "Arc-Rated PPE Selection & Substation Clearance",
+      titleAr: "اختيار معدات الوقاية من القوس الكهربائي ومسافات الأمان",
+      minutes: 20,
+      bodyEn: "Field engineers must wear Category 2/4 arc-flash suits, insulated gloves tested within 6 months, and maintain minimum approach distances defined in NEDC-HSE-POL-009.",
+      bodyAr: "يجب على المهندسين ارتداء بدلات الوقاية من القوس الكهربائي والقفازات المعزولة المفحوصة كل 6 أشهر والالتزام بمسافات الأمان المعتمدة.",
+    },
+    {
+      id: "hv-3",
+      chapterEn: "Chapter 3 · Emergency Response",
+      chapterAr: "الفصل ٣ · الاستجابة للطوارئ",
+      titleEn: "Permit-to-Work Sign-Off & Grid Restoration",
+      titleAr: "تصاريح العمل وإعادة تغذية الشبكة",
+      minutes: 30,
+      bodyEn: "Confirm all field crews have signed off the Permit-to-Work (PTW) and cleared all temporary earths before notifying Sohar or Muscat Control Centre to re-energize.",
+      bodyAr: "تأكد من توقيع جميع الفرق الميدانية على إغلاق تصريح العمل وإزالة التأريض المؤقت قبل إشعار مركز التحكم لإعادة التغذية.",
+    },
+  ],
+  "CRS-PDPL-02": [
+    {
+      id: "pdpl-1",
+      chapterEn: "Chapter 1 · Royal Decree 6/2022",
+      chapterAr: "الفصل ١ · المرسوم السلطاني 6/2022",
+      titleEn: "Core Principles of Oman Personal Data Protection Law",
+      titleAr: "المبادئ الأساسية لقانون حماية البيانات الشخصية العُماني",
+      minutes: 20,
+      bodyEn: "Employee personal and financial records require explicit lawful purpose, data minimization, and strict prohibition against cross-employee disclosure.",
+      bodyAr: "تتطلب بيانات الموظفين الشخصية والمالية غرضاً مشروعاً محدداً وتقليل البيانات ومنع الإفصاح عن بيانات الزملاء.",
+    },
+    {
+      id: "pdpl-2",
+      chapterEn: "Chapter 2 · In-Country Residency",
+      chapterAr: "الفصل ٢ · السيادة الرقمية",
+      titleEn: "Oman Hosting Boundary & PII Masking",
+      titleAr: "نطاق الاستضافة داخل عُمان وإخفاء البيانات الحساسة",
+      minutes: 25,
+      bodyEn: "All HRMS records, AI logs, and candidate transcripts must remain within Oman-approved boundaries with PII masking and immutable audit trails.",
+      bodyAr: "تبقى كافة سجلات الموارد البشرية وسجلات الذكاء الاصطناعي داخل النطاق المعتمد بالسلطنة مع إخفاء الهوية والتدقيق الكامل.",
+    },
+  ],
+  "CRS-SCADA-03": [
+    {
+      id: "scada-1",
+      chapterEn: "Chapter 1 · RTU & IEC 104",
+      chapterAr: "الفصل ١ · وحدات RTU",
+      titleEn: "Substation Telemetry & Feeder Automation",
+      titleAr: "القياس عن بُعد وأتمتة مغذيات التوزيع",
+      minutes: 30,
+      bodyEn: "Configure IEC 60870-5-104 point mapping for breaker status, busbar voltage, and transformer tap-changer positions across distribution feeders.",
+      bodyAr: "إعداد خرائط النقاط وفق معيار IEC 104 لحالات القواطع وجهد القضبان ومغيرات الجهد في محطات التوزيع.",
+    },
+    {
+      id: "scada-2",
+      chapterEn: "Chapter 2 · DMS & FLISR",
+      chapterAr: "الفصل ٢ · عزل الأعطال الآلي",
+      titleEn: "Fault Location, Isolation & Service Restoration",
+      titleAr: "تحديد الأعطال وعزلها وإعادة الخدمة آلياً",
+      minutes: 35,
+      bodyEn: "Implement automated FLISR sequences in DMS to isolate faulted 33kV/11kV sections and restore healthy downstream customers within seconds.",
+      bodyAr: "تطبيق تسلسل FLISR في نظام إدارة التوزيع لعزل المقاطع المتعطلة وإعادة الخدمة للمشتركين خلال ثوانٍ.",
+    },
+  ],
+  "CRS-LEAD-04": [
+    {
+      id: "lead-1",
+      chapterEn: "Chapter 1 · Crisis Command",
+      chapterAr: "الفصل ١ · قيادة الأزمات",
+      titleEn: "Severe Weather & Cyclone Grid Mobilization",
+      titleAr: "استجابة الشبكة للأنواء المناخية والطوارئ",
+      minutes: 25,
+      bodyEn: "Coordinate emergency dispatch teams, mobile generators, and safety stand-downs during severe weather alerts across Oman governorates.",
+      bodyAr: "تنسيق فرق الطوارئ والمولدات المتنقلة وإجراءات السلامة خلال التنبيهات المناخية عبر محافظات السلطنة.",
+    },
+    {
+      id: "lead-2",
+      chapterEn: "Chapter 2 · Team Wellbeing",
+      chapterAr: "الفصل ٢ · إدارة الفرق",
+      titleEn: "Shift Fatigue Management & AME Approvals",
+      titleAr: "إدارة إجهاد المناوبات واعتمادات Oracle AME",
+      minutes: 20,
+      bodyEn: "Monitor field overtime caps (max 12h/week in normal operations), balance standby rosters, and review leave requests within 24h SLA.",
+      bodyAr: "مراقبة سقف العمل الإضافي الميداني وتوازن جداول المناوبات واعتماد طلبات الإجازات ضمن مهلة الخدمة.",
+    },
+  ],
+};
+
 /* ---------------- Competency model ---------------- */
 type CompKey = "hv" | "grid" | "privacy" | "lead" | "field" | "digital";
 const COMPETENCIES: { key: CompKey; en: string; ar: string }[] = [
@@ -147,6 +259,39 @@ export default function Learning() {
   const { L, lang, persona, enrolled, enroll } = useStore();
   const [filter, setFilter] = useState<string>("ALL");
   const ar = lang === "ar";
+  const [completedLessons, setCompletedLessons] = useState<Record<string, string[]>>({});
+  const [activeCourse, setActiveCourse] = useState<Course | null>(null);
+  const [activeLessonIdx, setActiveLessonIdx] = useState(0);
+  const [certCourse, setCertCourse] = useState<Course | null>(null);
+
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem("nedc.lms.progress");
+      if (saved) setCompletedLessons(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  const markLessonDone = (course: Course, lessonId: string) => {
+    const lessons = CURRICULUM[course.id] || [];
+    const prev = completedLessons[course.id] || [];
+    const updatedList = prev.includes(lessonId) ? prev : [...prev, lessonId];
+    const nextMap = { ...completedLessons, [course.id]: updatedList };
+    setCompletedLessons(nextMap);
+    try { localStorage.setItem("nedc.lms.progress", JSON.stringify(nextMap)); } catch {}
+
+    if (activeLessonIdx + 1 < lessons.length) {
+      setActiveLessonIdx(activeLessonIdx + 1);
+    } else {
+      setActiveCourse(null);
+      setCertCourse(course);
+    }
+  };
+
+  const openCourse = (c: Course) => {
+    if (!enrolled.includes(c.id)) enroll(c.id);
+    setActiveCourse(c);
+    setActiveLessonIdx(0);
+  };
 
   const family = gradeFamily(persona.grade);
   const required = REQUIRED[family];
@@ -421,26 +566,156 @@ export default function Learning() {
                 </div>
 
                 <div className="mt-auto pt-4">
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                    <span className="text-[11.5px] text-slate-400">
-                      {isEnrolled ? L("Booked in Oracle OLM", "تم الحجز في Oracle OLM") : L("Oracle Learning Management", "Oracle Learning Management")}
-                    </span>
-                    {isEnrolled ? (
-                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-emerald-700">
-                        <CheckCircle2 size={15} /> {L("Seat confirmed", "تم تأكيد المقعد")}
-                      </span>
-                    ) : (
-                      <button onClick={() => enroll(c.id)} className="btn-primary">
-                        <BookOpen size={14} /> {L("Enrol in 1 click", "سجّل بضغطة واحدة")}
-                      </button>
-                    )}
-                  </div>
+                  {(() => {
+                    const lessons = CURRICULUM[c.id] || [];
+                    const done = (completedLessons[c.id] || []).length;
+                    const pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
+                    const finished = lessons.length > 0 && done >= lessons.length;
+                    return (
+                      <div className="space-y-3">
+                        {lessons.length > 0 && (
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] text-slate-500">
+                              <span>{lessons.length} {L("lessons", "دروس")}</span>
+                              <span className="font-semibold text-navy">{pct}%</span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                              <div className={`h-full rounded-full transition-all ${finished ? "bg-emerald-500" : "bg-brand-500"}`} style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        )}
+                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <span className="text-[11.5px] text-slate-400">
+                            {finished ? L("Completed", "مكتملة") : isEnrolled ? L("Enrolled in OLM", "مسجل في OLM") : L("NEDC LMS", "منصة التعلم")}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {finished && (
+                              <button onClick={() => setCertCourse(c)} className="btn-ghost !py-1.5 !px-3 text-xs text-emerald-700 border-emerald-200 bg-emerald-50">
+                                <Award size={14} /> {L("Certificate", "الشهادة")}
+                              </button>
+                            )}
+                            <button onClick={() => openCourse(c)} className="btn-primary !py-1.5 !px-3 text-xs">
+                              <Play size={13} /> {finished ? L("Review", "مراجعة") : done > 0 ? L("Continue Course", "متابعة الدورة") : L("Start Course", "بدء الدورة")}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </article>
             );
           })}
         </div>
       </section>
+
+      {/* Interactive LMS Course Player Modal */}
+      {activeCourse && (
+        <div className="modal-backdrop" onClick={() => setActiveCourse(null)}>
+          <div className="modal w-full max-w-4xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="px-6 py-4 bg-navy text-white flex items-center justify-between">
+              <div>
+                <div className="text-[11px] text-white/60 mono">{activeCourse.code}</div>
+                <div className="font-bold text-base">{ar ? activeCourse.titleAr : activeCourse.titleEn}</div>
+              </div>
+              <button onClick={() => setActiveCourse(null)} className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20"><X size={18} /></button>
+            </div>
+            {(() => {
+              const lessons = CURRICULUM[activeCourse.id] || [];
+              const cur = lessons[activeLessonIdx] || lessons[0];
+              const doneIds = completedLessons[activeCourse.id] || [];
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-12 min-h-[360px]">
+                  <div className="md:col-span-4 border-e border-slate-200 bg-slate-50 p-3 space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-1">
+                      {L("Chapters & Lessons", "الفصول والدروس")}
+                    </div>
+                    {lessons.map((ls, idx) => {
+                      const isDone = doneIds.includes(ls.id);
+                      const isActive = idx === activeLessonIdx;
+                      return (
+                        <button
+                          key={ls.id}
+                          onClick={() => setActiveLessonIdx(idx)}
+                          className={`w-full text-start p-2.5 rounded-xl border text-xs transition flex items-start gap-2 ${
+                            isActive ? "bg-white border-brand-400 shadow-xs" : "border-transparent hover:bg-white/80"
+                          }`}
+                        >
+                          {isDone ? <CheckCircle2 size={15} className="text-emerald-600 shrink-0 mt-0.5" /> : <Circle size={15} className="text-slate-300 shrink-0 mt-0.5" />}
+                          <div className="min-w-0">
+                            <div className="text-[10px] text-slate-400">{ar ? ls.chapterAr : ls.chapterEn}</div>
+                            <div className="font-semibold text-navy leading-snug">{ar ? ls.titleAr : ls.titleEn}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="md:col-span-8 p-6 flex flex-col justify-between space-y-4">
+                    {cur && (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="chip bg-brand-50 text-brand-700 text-[10px]">{ar ? cur.chapterAr : cur.chapterEn}</span>
+                          <span className="text-xs text-slate-400 flex items-center gap-1"><Clock size={12} /> {cur.minutes} min</span>
+                        </div>
+                        <h3 className="text-lg font-bold text-navy">{ar ? cur.titleAr : cur.titleEn}</h3>
+                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed">
+                          {ar ? cur.bodyAr : cur.bodyEn}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="pt-4 border-t border-slate-100 flex justify-between items-center">
+                      <span className="text-xs text-slate-500">
+                        {L(`Lesson ${activeLessonIdx + 1} of ${lessons.length}`, `الدرس ${activeLessonIdx + 1} من ${lessons.length}`)}
+                      </span>
+                      {cur && (
+                        <button onClick={() => markLessonDone(activeCourse, cur.id)} className="btn-primary text-xs">
+                          <CheckCircle2 size={14} />
+                          {activeLessonIdx + 1 < lessons.length
+                            ? L("Complete Lesson & Next", "إتمام الدرس والتالي")
+                            : L("Complete Course & Get Certificate", "إتمام الدورة وإصدار الشهادة")}
+                          <ChevronRight size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* Certificate of Completion Modal */}
+      {certCourse && (
+        <div className="modal-backdrop" onClick={() => setCertCourse(null)}>
+          <div className="modal w-full max-w-2xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="p-8 rounded-2xl border-4 border-double border-brand-500 bg-gradient-to-br from-white via-slate-50 to-brand-50/30 text-center space-y-4">
+              <img src="/brand/nama-logo.png" alt="Nama" className="h-12 w-auto mx-auto object-contain" />
+              <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-600">
+                {L("Certificate of Completion", "شهادة إتمام دورة تدريبية")}
+              </div>
+              <div className="text-xs text-slate-500">{L("This certifies that", "تشهد شركة نماء لتوزيع الكهرباء بأن")}</div>
+              <div className="text-2xl font-extrabold text-navy">{ar ? persona.nameAr : persona.nameEn}</div>
+              <div className="text-xs text-slate-500">{persona.titleEn} · {persona.id}</div>
+              <div className="text-xs text-slate-600 pt-1">{L("has successfully completed all modules & assessments of", "قد أتم بنجاح جميع وحدات ومتطلبات")}</div>
+              <div className="text-lg font-bold text-brand-700">{ar ? certCourse.titleAr : certCourse.titleEn}</div>
+              <div className="flex items-center justify-center gap-6 pt-3 text-[11px] text-slate-500">
+                <span>{L("Credits:", "الساعات المعتمدة:")} <b>{certCourse.credits} CPD</b></span>
+                <span>{L("Date:", "التاريخ:")} <b>{new Date().toISOString().slice(0, 10)}</b></span>
+                <span className="mono">ID: CERT-{certCourse.id}-{persona.id}</span>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setCertCourse(null)} className="btn-ghost text-xs">{L("Close", "إغلاق")}</button>
+              <button onClick={() => window.print()} className="btn-primary text-xs">
+                <Printer size={14} /> {L("Print / Save PDF", "طباعة / حفظ PDF")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
