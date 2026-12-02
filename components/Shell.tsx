@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Bell, Bot, Cable, ChevronDown, ChevronRight, GraduationCap, KeyRound, LineChart, Settings, ShieldCheck, Workflow, X, ClipboardCheck, Languages, Server, Menu, PanelLeftClose, PanelLeftOpen, Check, Sparkles, BellOff } from "lucide-react";
+import { Bell, Bot, Briefcase, Cable, ChevronDown, ChevronRight, GraduationCap, KeyRound, LineChart, Settings, ShieldCheck, Workflow, X, ClipboardCheck, Languages, Server, Menu, PanelLeftClose, PanelLeftOpen, Check, Sparkles, BellOff, Radio } from "lucide-react";
 import { StoreProvider, useStore, ModuleId } from "@/lib/store";
 import type { Role } from "@/lib/types";
 import { EMPLOYEES, ROLE_PERSONA } from "@/lib/ebs";
@@ -10,6 +10,8 @@ import Lifecycle from "./modules/Lifecycle";
 import Analytics from "./modules/Analytics";
 import Learning from "./modules/Learning";
 import Integrations from "./modules/Integrations";
+import TalentAcquisition from "./modules/TalentAcquisition";
+import InterviewIntelligence from "./modules/InterviewIntelligence";
 
 export default function Shell() {
   return (
@@ -23,6 +25,8 @@ type NavItem = { id: ModuleId; icon: any; en: string; ar: string; sub: string };
 
 const NAV: NavItem[] = [
   { id: "ess", icon: Bot, en: "AI Self-Service & X-Ray", ar: "الخدمة الذاتية الذكية", sub: "Req 2–4, 12.1 · Spec F" },
+  { id: "talent", icon: Briefcase, en: "Talent & Hiring", ar: "استقطاب المواهب والتوظيف", sub: "Req 5.1 · Jobs & ATS" },
+  { id: "interviews", icon: Radio, en: "Interview Intelligence", ar: "ذكاء المقابلات (Gemini)", sub: "Gemini Live · Scorecards" },
   { id: "manager", icon: ClipboardCheck, en: "Approvals & HR Console", ar: "الموافقات ومكتب الموارد", sub: "Req 4 · Spec F.4, F.5" },
   { id: "lifecycle", icon: Workflow, en: "Lifecycle Automation", ar: "أتمتة دورة حياة الموظف", sub: "Req 5.1–5.2 · Spec A" },
   { id: "analytics", icon: LineChart, en: "Analytics & Predictive", ar: "التحليلات والتنبؤ", sub: "Req 6 · Spec C, D, G" },
@@ -33,6 +37,7 @@ const NAV: NavItem[] = [
 // Visual grouping of the navigation (presentation only — module ids unchanged)
 const NAV_GROUPS: { en: string; ar: string; ids: ModuleId[] }[] = [
   { en: "Self-Service", ar: "الخدمة الذاتية", ids: ["ess", "learning"] },
+  { en: "Talent & Hiring", ar: "المواهب والتوظيف", ids: ["talent", "interviews"] },
   { en: "HR Operations", ar: "عمليات الموارد البشرية", ids: ["manager", "lifecycle", "analytics"] },
   { en: "Platform & Governance", ar: "المنصة والحوكمة", ids: ["integrations"] },
 ];
@@ -112,6 +117,8 @@ function App() {
         <main className="flex-1 min-h-0 overflow-y-auto scroll-thin">
           <div key={module} className="h-full animate-fadeUp">
             {module === "ess" && <EssWorkspace />}
+            {module === "talent" && <TalentAcquisition />}
+            {module === "interviews" && <InterviewIntelligence />}
             {module === "manager" && s.role !== "employee" && <ManagerConsole />}
             {module === "lifecycle" && <Lifecycle />}
             {module === "analytics" && <Analytics />}
@@ -343,10 +350,12 @@ function SettingsModal() {
   const s = useStore();
   const { L } = s;
   const [key, setKey] = useState(s.settings.apiKey);
+  const [geminiKey, setGeminiKey] = useState(s.settings.geminiApiKey || "");
   const [demo, setDemo] = useState(s.settings.forceDemo);
   const [model, setModel] = useState(s.settings.model);
   useEffect(() => {
     setKey(s.settings.apiKey);
+    setGeminiKey(s.settings.geminiApiKey || "");
     setDemo(s.settings.forceDemo);
     setModel(s.settings.model);
   }, [s.settings]);
@@ -379,6 +388,13 @@ function SettingsModal() {
             <input value={key} onChange={(e) => setKey(e.target.value)} type="password" placeholder="sk-..." className="mt-1.5 w-full border px-3 py-2.5 text-sm mono" />
           </div>
           <div>
+            <div className="flex items-center justify-between">
+              <label className="text-[12px] font-semibold text-slate-700">{L("Gemini API Key (Live Interviews)", "مفتاح Gemini (للمقابلات المباشرة)")}</label>
+              {(s.settings.geminiApiKey || s.geminiServer) && <span className="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">{s.geminiServer ? L("Server Configured", "مُعد بالخادم") : L("Saved in browser", "محفوظ في المتصفح")}</span>}
+            </div>
+            <input value={geminiKey} onChange={(e) => setGeminiKey(e.target.value)} type="password" placeholder="AIza..." className="mt-1.5 w-full border px-3 py-2.5 text-sm mono" />
+          </div>
+          <div>
             <label className="text-[12px] font-semibold text-slate-700 block">{L("Model", "النموذج")}</label>
             <select value={model} onChange={(e) => setModel(e.target.value)} className="mt-1.5 w-full border px-3 py-2.5 text-sm">
               <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (default)</option>
@@ -390,8 +406,8 @@ function SettingsModal() {
           </label>
         </div>
         <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60 rounded-b-2xl">
-          <button className="btn-ghost" onClick={() => { setKey(""); }}>{L("Clear key", "مسح المفتاح")}</button>
-          <button className="btn-primary" onClick={() => { s.setSettings({ apiKey: key.trim(), forceDemo: demo, model }); s.setSettingsOpen(false); }}>{L("Save", "حفظ")}</button>
+          <button className="btn-ghost" onClick={() => { setKey(""); setGeminiKey(""); }}>{L("Clear keys", "مسح المفاتيح")}</button>
+          <button className="btn-primary" onClick={() => { s.setSettings({ apiKey: key.trim(), geminiApiKey: geminiKey.trim(), forceDemo: demo, model }); s.setSettingsOpen(false); }}>{L("Save", "حفظ")}</button>
         </div>
       </div>
     </div>

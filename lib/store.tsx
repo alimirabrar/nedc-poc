@@ -3,8 +3,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { ApiCall, ChatMsg, ChatResponse, HRCase, Lang, LedgerItem, Notification, Role, SessionState, SiemLog, ToolTrace, TraceStep, UnresolvedQuery, Card } from "./types";
 import { EMPLOYEES, Employee, POLICIES, PolicyDoc, ROLE_PERSONA } from "./ebs";
 import { prettyDate } from "./nlp";
+import {
+  ApplicationStage, CandidateApplication, computeAtsScore, INITIAL_APPLICATIONS, INITIAL_INTERVIEWS, INITIAL_JOBS,
+  InterviewRecord, JobPosting, JobStatus, slugify,
+} from "./talent";
 
-export type ModuleId = "ess" | "manager" | "lifecycle" | "analytics" | "learning" | "integrations" | "compliance";
+export type ModuleId = "ess" | "manager" | "lifecycle" | "analytics" | "learning" | "integrations" | "compliance" | "talent" | "interviews";
 
 export interface Telemetry {
   runId: number;
@@ -18,7 +22,7 @@ export interface Telemetry {
   guardrail?: ChatResponse["guardrail"];
 }
 
-interface Settings { apiKey: string; forceDemo: boolean; model: string }
+interface Settings { apiKey: string; geminiApiKey?: string; forceDemo: boolean; model: string }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const corr = () => `CORR-NEDC-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(16).slice(2, 8).toUpperCase()}`;
@@ -79,10 +83,19 @@ interface Store {
   notifications: Notification[]; markAllRead: () => void;
   unresolved: UnresolvedQuery[]; setUnresolvedStatus: (id: string, s: UnresolvedQuery["status"]) => void;
   policies: PolicyDoc[]; addPolicy: (p: PolicyDoc) => void;
-  settings: Settings; setSettings: (s: Settings) => void; groqServer: boolean;
+  settings: Settings; setSettings: (s: Settings) => void; groqServer: boolean; geminiServer: boolean;
   enrolled: string[]; enroll: (courseId: string) => void;
   highlight: string | null; jump: (m: ModuleId, anchor?: string) => void;
   settingsOpen: boolean; setSettingsOpen: (b: boolean) => void;
+  jobs: JobPosting[]; createJob: (j: Omit<JobPosting, "id" | "slug" | "createdAt" | "status"> & { status?: JobStatus }) => JobPosting;
+  toggleJobStatus: (jobId: string, status: JobStatus) => void;
+  applications: CandidateApplication[];
+  applyToJob: (a: { jobId: string; fullName: string; email: string; phone: string; location: string; experienceYears: number; skills: string[]; summary: string; source?: string }) => CandidateApplication | null;
+  moveApplicationStage: (appId: string, stage: ApplicationStage) => void;
+  interviews: InterviewRecord[];
+  saveInterview: (rec: InterviewRecord) => void;
+  decideInterview: (interviewId: string, decision: "Shortlisted" | "Rejected") => void;
+  activeInterviewToken: string | null; setActiveInterviewToken: (t: string | null) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -106,11 +119,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unresolved, setUnresolved] = useState<UnresolvedQuery[]>([]);
   const [policies, setPolicies] = useState<PolicyDoc[]>(POLICIES);
-  const [settings, setSettingsRaw] = useState<Settings>({ apiKey: "", forceDemo: false, model: "llama-3.3-70b-versatile" });
+  const [settings, setSettingsRaw] = useState<Settings>({ apiKey: "", geminiApiKey: "", forceDemo: false, model: "llama-3.3-70b-versatile" });
   const [groqServer, setGroqServer] = useState(false);
+  const [geminiServer, setGeminiServer] = useState(false);
   const [enrolled, setEnrolled] = useState<string[]>([]);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [jobs, setJobs] = useState<JobPosting[]>(INITIAL_JOBS);
+  const [applications, setApplications] = useState<CandidateApplication[]>(INITIAL_APPLICATIONS);
+  const [interviews, setInterviews] = useState<InterviewRecord[]>(INITIAL_INTERVIEWS);
+  const [activeInterviewToken, setActiveInterviewToken] = useState<string | null>(null);
   const runRef = useRef(0);
   const sessionsRef = useRef<Record<string, SessionState | null>>({});
 
@@ -132,8 +150,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       const l = localStorage.getItem("nedc.lang");
       if (l === "ar" || l === "en") setLang(l);
+      const j = localStorage.getItem("nedc.jobs");
+      if (j) setJobs(JSON.parse(j));
+      const a = localStorage.getItem("nedc.applications");
+      if (a) setApplications(JSON.parse(a));
+      const iv = localStorage.getItem("nedc.interviews");
+      if (iv) setInterviews(JSON.parse(iv));
     } catch {}
     fetch("/api/chat").then((r) => r.json()).then((d) => setGroqServer(!!d.groqConfigured)).catch(() => {});
+    fetch("/api/interview").then((r) => r.json()).then((d) => setGeminiServer(!!d.geminiConfigured)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -306,11 +331,98 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => setHighlight(null), 3500);
   };
 
+  const createJob = (j: Omit<JobPosting, "id" | "slug" | "createdAt" | "status"> & { status?: JobStatus }): JobPosting => {
+    const job: JobPosting = {
+      ...j,
+      id: `JOB-NEDC-${105 + jobs.length}`,
+      slug: `${slugify(j.title)}-${uid().slice(0, 4)}`,
+      status: j.status || "Draft",
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    setJobs((prev) => {
+      const next = [job, ...prev];
+      try { localStorage.setItem("nedc.jobs", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    return job;
+  };
+
+  const toggleJobStatus = (jobId: string, status: JobStatus) => {
+    setJobs((prev) => {
+      const next = prev.map((j) => (j.id === jobId ? { ...j, status } : j));
+      try { localStorage.setItem("nedc.jobs", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const applyToJob = (a: { jobId: string; fullName: string; email: string; phone: string; location: string; experienceYears: number; skills: string[]; summary: string; source?: string }): CandidateApplication | null => {
+    const job = jobs.find((j) => j.id === a.jobId);
+    if (!job) return null;
+    const ats = computeAtsScore(job, { skills: a.skills, experienceYears: a.experienceYears });
+    const app: CandidateApplication = {
+      id: `APP-${9010 + applications.length}`,
+      jobId: job.id,
+      jobTitle: job.title,
+      fullName: a.fullName,
+      email: a.email,
+      phone: a.phone,
+      location: a.location,
+      experienceYears: a.experienceYears,
+      skills: a.skills,
+      summary: a.summary,
+      stage: "Applied",
+      atsScore: ats.atsScore,
+      matchedSkills: ats.matchedSkills,
+      missingSkills: ats.missingSkills,
+      interviewToken: `int-${uid()}`,
+      appliedAt: new Date().toISOString().slice(0, 10),
+      source: a.source || "NEDC Careers Portal",
+    };
+    setApplications((prev) => {
+      const next = [app, ...prev];
+      try { localStorage.setItem("nedc.applications", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    return app;
+  };
+
+  const moveApplicationStage = (appId: string, stage: ApplicationStage) => {
+    setApplications((prev) => {
+      const next = prev.map((a) => (a.id === appId ? { ...a, stage } : a));
+      try { localStorage.setItem("nedc.applications", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const saveInterview = (rec: InterviewRecord) => {
+    setInterviews((prev) => {
+      const next = [rec, ...prev.filter((x) => x.token !== rec.token)];
+      try { localStorage.setItem("nedc.interviews", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    setApplications((prev) => {
+      const next = prev.map((a) => (a.id === rec.candidateId ? { ...a, stage: "Interview" as ApplicationStage } : a));
+      try { localStorage.setItem("nedc.applications", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const decideInterview = (interviewId: string, decision: "Shortlisted" | "Rejected") => {
+    const rec = interviews.find((i) => i.id === interviewId);
+    setInterviews((prev) => {
+      const next = prev.map((i) => (i.id === interviewId ? { ...i, decision } : i));
+      try { localStorage.setItem("nedc.interviews", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    if (rec) moveApplicationStage(rec.candidateId, decision);
+  };
+
   const value: Store = useMemo(() => ({
     lang, setLang, L, role, setRole, persona, module, setModule, chats, busy, sendChat, confirmCard, cancelCard, session, telemetry, logs, log, ledger, decide, cases, resolveCase,
-    notifications, markAllRead, unresolved, setUnresolvedStatus, policies, addPolicy, settings, setSettings, groqServer, enrolled, enroll, highlight, jump, settingsOpen, setSettingsOpen,
+    notifications, markAllRead, unresolved, setUnresolvedStatus, policies, addPolicy, settings, setSettings, groqServer, geminiServer, enrolled, enroll, highlight, jump, settingsOpen, setSettingsOpen,
+    jobs, createJob, toggleJobStatus, applications, applyToJob, moveApplicationStage, interviews, saveInterview, decideInterview, activeInterviewToken, setActiveInterviewToken,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [lang, L, role, persona, module, chats, busy, session, telemetry, logs, ledger, cases, notifications, unresolved, policies, settings, groqServer, enrolled, highlight, settingsOpen]);
+  }), [lang, L, role, persona, module, chats, busy, session, telemetry, logs, ledger, cases, notifications, unresolved, policies, settings, groqServer, geminiServer, enrolled, highlight, settingsOpen, jobs, applications, interviews, activeInterviewToken]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
