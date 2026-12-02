@@ -95,8 +95,8 @@ export default function TalentAcquisition() {
           </div>
           <div className="text-[13px] text-white/60 mt-2 sm:ps-14 max-w-3xl">
             {L(
-              "Create & publish NEDC requisitions, share public career links, run transparent ATS skill matching, and launch Gemini Live AI interviews.",
-              "إنشاء ونشر الشواغر الوظيفية، مشاركة روابط التقديم، مطابقة المهارات بشفافية، وإطلاق مقابلات Gemini المباشرة."
+              "Create & publish NEDC requisitions, share public career links, run transparent ATS skill matching, and launch NAMA Live AI interviews.",
+              "إنشاء ونشر الشواغر الوظيفية، مشاركة روابط التقديم، مطابقة المهارات بشفافية، وإطلاق مقابلات نماء المباشرة."
             )}
           </div>
         </div>
@@ -120,6 +120,9 @@ export default function TalentAcquisition() {
               {L("Hiring Pipeline (CRM)", "مسار المرشحين")} ({applications.length})
             </button>
           </div>
+          <a href="/careers" target="_blank" rel="noreferrer" className="btn-ghost text-xs bg-white/10 text-white border-white/20 hover:bg-white/20">
+            <ExternalLink size={14} /> {L("Open /careers", "صفحة الوظائف")}
+          </a>
           <button onClick={() => setJobModalOpen(true)} className="btn-primary text-xs">
             <Plus size={14} /> {L("Create Job Posting", "إنشاء وظيفة جديدة")}
           </button>
@@ -141,7 +144,7 @@ export default function TalentAcquisition() {
         <div className="panel p-4">
           <div className="kpi-label">{L("Shortlisted & Interview", "القائمة القصيرة والمقابلات")}</div>
           <div className="text-[26px] font-bold text-brand-600 mt-1 tabular-nums">{interviewCount}</div>
-          <div className="text-[11px] text-slate-500">{L("Ready for Gemini Live", "جاهز لمقابلة Gemini")}</div>
+          <div className="text-[11px] text-slate-500">{L("Ready for NAMA Live AI", "جاهز لمقابلة نماء")}</div>
         </div>
         <div className="panel p-4">
           <div className="kpi-label">{L("Avg ATS Skill Match", "متوسط تطابق المهارات")}</div>
@@ -359,7 +362,7 @@ export default function TalentAcquisition() {
                       onClick={() => setLiveToken(selectedApp.interviewToken)}
                       className="btn-primary text-xs"
                     >
-                      <Radio size={14} /> {L("Launch Gemini Live Interview", "إطلاق مقابلة Gemini المباشرة")}
+                      <Radio size={14} /> {L("Launch NAMA Live AI Interview", "إطلاق مقابلة نماء المباشرة")}
                     </button>
                     <a
                       href={`/interview/${selectedApp.interviewToken}`}
@@ -398,6 +401,23 @@ export default function TalentAcquisition() {
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
                   {selectedApp.summary}
                 </div>
+
+                {/* Transparent Deterministic ATS Breakdown */}
+                {selectedApp.atsComponents && selectedApp.atsComponents.length > 0 && (
+                  <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      {L("Engineering ATS Score Breakdown (Non-AI)", "تفصيل درجة تطابق المهارات (خوارزمية حتمية)")}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {selectedApp.atsComponents.map((comp) => (
+                        <div key={comp.criterion} className="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between">
+                          <span className="text-slate-600">{comp.criterion} <span className="text-[10px] text-slate-400">({comp.weight}%)</span></span>
+                          <span className="font-bold text-navy tabular-nums">{comp.score}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Transparent ATS Breakdown */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">

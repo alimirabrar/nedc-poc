@@ -379,7 +379,7 @@ export default function EssWorkspace() {
                       <span className="text-[12.5px] font-semibold text-navy">{L("Nama AI", "نماء")}</span>
                       {msg.mode && (
                         <span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-md bg-slate-100 text-slate-500 text-[9.5px] font-semibold uppercase tracking-wide">
-                          <Sparkles size={9} /> {msg.mode === "groq" ? "Llama 3.3" : L("Verified", "موثق")}
+                          <Sparkles size={9} /> {msg.mode === "groq" ? "NAMA AI" : L("Verified", "موثق")}
                         </span>
                       )}
                       <span className="text-[10.5px] text-slate-400">{new Date(msg.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>

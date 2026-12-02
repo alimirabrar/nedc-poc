@@ -141,7 +141,7 @@ export default function Integrations() {
         <div>
           <div className="text-lg sm:text-[22px] leading-tight font-semibold tracking-tight flex items-center gap-3">
             <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-brand"><Cable size={21} /></span>
-            {L("NEDC Enterprise Ecosystem Integrations Hub (Req 1.2 · Spec B.1–B.7)", "مركز تكامل الأنظمة المؤسسية لشركة نماء (المتطلب 1.2 · المواصفات B.1–B.7)")}
+            {L("NEDC Enterprise Ecosystem Integrations Hub", "مركز تكامل الأنظمة المؤسسية لشركة نماء")}
           </div>
           <div className="text-[13px] text-white/60 mt-2 sm:ps-14 max-w-3xl">
             {L("Live health, latency monitoring & interactive tester for all 6 mandatory enterprise system groups", "مراقبة حية للجاهزية وسرعة الاستجابة واختبار تفاعلي لكافة مجموعات الأنظمة الست الإلزامية")}

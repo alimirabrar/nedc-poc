@@ -37,6 +37,8 @@ export interface JobPosting {
   createdAt: string;
 }
 
+import type { AtsComponent } from "./ats";
+
 export interface CandidateApplication {
   id: string;
   jobId: string;
@@ -47,9 +49,13 @@ export interface CandidateApplication {
   location: string;
   experienceYears: number;
   skills: string[];
+  domains?: string[];
+  resumeFilename?: string;
+  resumeText?: string;
   summary: string;
   stage: ApplicationStage;
   atsScore: number;
+  atsComponents?: AtsComponent[];
   matchedSkills: string[];
   missingSkills: string[];
   interviewToken: string;
@@ -80,7 +86,7 @@ export interface InterviewRecord {
   jobId: string;
   jobTitle: string;
   status: "Completed" | "Scheduled" | "In Progress";
-  provider: "Gemini Live" | "Gemini 2.0 Flash";
+  provider: "NAMA Live AI";
   overallScore: number;
   recommendation: RecommendationKey;
   criteria: {
@@ -108,7 +114,7 @@ export const SUGGESTED_SKILLS = [
   "Python",
   "TypeScript",
   "Next.js",
-  "Gemini AI / LLM",
+  "NAMA AI / LLM",
   "Oman PDPL Compliance",
   "Grid Operations",
   "Power Systems Analysis",
@@ -323,7 +329,7 @@ export const INITIAL_INTERVIEWS: InterviewRecord[] = [
     jobId: "JOB-NEDC-101",
     jobTitle: "Senior Substation Protection Engineer",
     status: "Completed",
-    provider: "Gemini Live",
+    provider: "NAMA Live AI",
     overallScore: 91,
     recommendation: "advance_to_human_review",
     criteria: {
@@ -371,7 +377,7 @@ export const INITIAL_INTERVIEWS: InterviewRecord[] = [
     jobId: "JOB-NEDC-102",
     jobTitle: "Oracle EBS & OIC Integration Specialist",
     status: "Completed",
-    provider: "Gemini Live",
+    provider: "NAMA Live AI",
     overallScore: 87,
     recommendation: "advance_to_human_review",
     criteria: {

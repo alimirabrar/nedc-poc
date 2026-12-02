@@ -272,7 +272,31 @@ export default function Lifecycle() {
   };
 
   const runSimulation = () => {
-    window.location.href = "http://localhost:5173";
+    setSimulating(true);
+    setDoneRun(null);
+    setActiveStepIdx(0);
+    log({
+      employeeId: "E10231",
+      intent: `LIFECYCLE_RUN_${selectedStage.id}`,
+      endpoint: "POST /oic/api/v1/lifecycle/execute",
+      severity: "INFO",
+      category: "LIFECYCLE_AUTOMATION",
+      pdpl: "MINIMISED",
+      message: `Executed standardized automation for Stage ${selectedStage.id} (${selectedStage.nameEn})`,
+    });
+
+    let current = 0;
+    const interval = setInterval(() => {
+      current++;
+      if (current < selectedStage.steps.length) {
+        setActiveStepIdx(current);
+      } else {
+        clearInterval(interval);
+        setSimulating(false);
+        setActiveStepIdx(null);
+        setDoneRun(selectedStage.id);
+      }
+    }, 650);
   };
 
   /* ---------- Portfolio figures ---------- */
@@ -478,7 +502,7 @@ export default function Lifecycle() {
               <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200">{selectedStage.ebsApiReadiness}</span>
               <button onClick={runSimulation} disabled={simulating} className="btn-primary text-xs disabled:opacity-60 flex items-center gap-1.5">
                 <Play size={14} className={simulating ? "animate-pulse" : ""} />
-                {simulating ? L("Running workflow...", "جاري تشغيل المسار...") : L("Run simulation", "تشغيل المحاكاة")}
+                {simulating ? L("Running workflow...", "جاري تشغيل المسار...") : L("Run workflow", "تشغيل المسار")}
               </button>
             </div>
           </div>

@@ -189,7 +189,7 @@ export function HrCharts({ L, unresolved }: { L: LFn; unresolved: { reason: stri
       <div className="panel p-5 xl:col-span-2 animate-fadeUp">
         <ChartHeader
           title={L("AI Assistant vs HR Escalation: Weekly Volume", "المساعد الذكي مقابل التصعيد للموارد: الحجم الأسبوعي")}
-          sub={L("Across ~1,300 employees. Governed self-service & automatic HR escalation (Spec F.4).", "عبر ~1,300 موظف. خدمة ذاتية محكومة وتصعيد آلي للموارد (المواصفة F.4).")}
+          sub={L("Across ~1,300 employees. Governed self-service & automatic HR escalation.", "عبر ~1,300 موظف. خدمة ذاتية محكومة وتصعيد آلي للموارد.")}
           right={<LiveBadge text={L("Live from SIEM", "مباشر من SIEM")} />}
         />
         <ClientOnly height={260}>
@@ -289,7 +289,7 @@ export function ExecutiveCharts({ L }: { L: LFn }) {
     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4">
       <div className="panel p-5 xl:col-span-2 animate-fadeUp">
         <ChartHeader
-          title={L("Employee Sentiment & Engagement Index (Spec C.4, G.2)", "مؤشر مشاعر وتفاعل الموظفين (المواصفة C.4, G.2)")}
+          title={L("Employee Sentiment & Engagement Index", "مؤشر مشاعر وتفاعل الموظفين")}
           sub={L("Aggregated sentiment trend across conversational self-service & HR interactions", "اتجاه المشاعر المجمع عبر تفاعلات الخدمة الذاتية والموارد البشرية")}
           right={<div className="text-end"><div className="text-[22px] font-bold text-navy leading-none"><CountUp value={82} suffix="/100" /></div><div className="text-[10px] text-emerald-700 mt-1">{L("Positive trend", "اتجاه إيجابي")}</div></div>}
         />
@@ -308,7 +308,7 @@ export function ExecutiveCharts({ L }: { L: LFn }) {
       </div>
 
       <div className="panel p-5 animate-fadeUp">
-        <ChartHeader title={L("Workforce Planning Mix (Spec G.1)", "تخطيط القوى العاملة (G.1)")} sub={L("~1,300 employees (Sec 2.0)", "~1,300 موظف (البند 2.0)")} />
+        <ChartHeader title={L("Workforce Planning Mix", "تخطيط القوى العاملة")} sub={L("~1,300 employees", "~1,300 موظف")} />
         <ClientOnly height={180}>
           <div className="relative h-[180px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -336,13 +336,13 @@ export function ExecutiveCharts({ L }: { L: LFn }) {
       </div>
 
       <div className="panel p-5 animate-fadeUp flex flex-col items-center justify-between text-center">
-        <div className="section-title mb-2 self-start">{L("Corporate KPI Alignment (Spec C.3)", "مواءمة مؤشرات الأداء (C.3)")}</div>
+        <div className="section-title mb-2 self-start">{L("Corporate KPI Alignment", "مواءمة مؤشرات الأداء")}</div>
         <RadialGauge value={94.2} decimals={1} size={150} stroke={12} color={CHART.red} sub={L("aligned to corporate KPIs", "مرتبطة بأهداف الشركة")} />
         <div className="text-[11px] text-emerald-700 font-semibold mt-1">{L("Real-time KPI tracking active", "تتبع مؤشرات الأداء الفوري مفعّل")}</div>
       </div>
 
       <div className="panel p-5 xl:col-span-2 animate-fadeUp">
-        <ChartHeader title={L("Goal Alignment by Directorate (Spec C.3)", "مواءمة الأهداف حسب المديرية (C.3)")} sub={L("Department KPIs aligned to NEDC corporate objectives", "مؤشرات الإدارات المتوافقة مع أهداف الشركة")} />
+        <ChartHeader title={L("Goal Alignment by Directorate", "مواءمة الأهداف حسب المديرية")} sub={L("Department KPIs aligned to NEDC corporate objectives", "مؤشرات الإدارات المتوافقة مع أهداف الشركة")} />
         <ClientOnly height={200}>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={GOAL_ALIGNMENT} margin={{ top: 18, right: 8, left: -22, bottom: 0 }} barCategoryGap="28%">
@@ -360,7 +360,7 @@ export function ExecutiveCharts({ L }: { L: LFn }) {
 
       <div className="panel p-5 xl:col-span-2 animate-fadeUp">
         <ChartHeader
-          title={L("Predictive Attrition Risk Indicators (Req 6.1 · Advisory)", "مؤشرات مخاطر التسرب الوظيفي التنبؤية (المتطلب 6.1)")}
+          title={L("Predictive Attrition Risk Indicators (Advisory)", "مؤشرات مخاطر التسرب الوظيفي التنبؤية")}
           sub={L("Governed decision-support bands across ~1,300 employees", "فئات استشارية لدعم القرار عبر ~1,300 موظف")}
         />
         <ClientOnly height={200}>

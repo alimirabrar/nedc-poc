@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
+  Code2,
   Mic,
   MicOff,
   Send,
@@ -23,7 +24,7 @@ interface Props {
 }
 
 interface QuestionItem {
-  category: "experience" | "technical" | "role" | "problem_solving";
+  category: "experience" | "technical" | "role" | "problem_solving" | "coding";
   prompt: string;
 }
 
@@ -32,6 +33,7 @@ const CAT_LABELS: Record<string, string> = {
   technical: "Technical Depth",
   role: "Role & Safety Alignment",
   problem_solving: "Applied Problem-Solving",
+  coding: "Live Coding Assessment",
 };
 
 export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props) {
@@ -46,26 +48,82 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
   const [started, setStarted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [aiSpeaking, setAiSpeaking] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [isDeveloper, setIsDeveloper] = useState(false);
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [assistantText, setAssistantText] = useState("");
   const [answerDraft, setAnswerDraft] = useState("");
+  const [codeLanguage, setCodeLanguage] = useState("TypeScript");
+  const [codeDraft, setCodeDraft] = useState("");
+  const [safetyConfirm, setSafetyConfirm] = useState(false);
   const [turns, setTurns] = useState<InterviewTurn[]>([]);
-  const [engineLabel, setEngineLabel] = useState("Gemini Live");
   const [completedRecord, setCompletedRecord] = useState<InterviewRecord | null>(null);
   const [error, setError] = useState("");
   const recRef = useRef<any>(null);
 
-  const speak = (text: string) => {
-    if (!voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const showCodingCanvas =
+    started &&
+    !completedRecord &&
+    isDeveloper &&
+    (activeIdx >= Math.max(0, questions.length - 2) || questions[activeIdx]?.category === "coding");
+
+  const showUtilityScenarioCheck =
+    started &&
+    !completedRecord &&
+    !isDeveloper &&
+    activeIdx === Math.max(0, questions.length - 1);
+
+  const startMic = () => {
+    if (typeof window === "undefined" || recording) return;
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) return;
+    try {
+      const r = new SpeechRec();
+      r.lang = lang === "ar" ? "ar-OM" : "en-US";
+      r.interimResults = true;
+      r.continuous = true;
+      r.onstart = () => setRecording(true);
+      r.onend = () => setRecording(false);
+      r.onerror = () => setRecording(false);
+      r.onresult = (evt: any) => {
+        let full = "";
+        for (let i = 0; i < evt.results.length; i++) {
+          full += evt.results[i][0].transcript + " ";
+        }
+        setAnswerDraft(full.trim());
+      };
+      recRef.current = r;
+      r.start();
+    } catch {}
+  };
+
+  const stopMic = () => {
+    try { recRef.current?.stop(); } catch {}
+    setRecording(false);
+  };
+
+  const speak = (text: string, autoListenAfter = false) => {
+    if (!voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      if (autoListenAfter) startMic();
+      return;
+    }
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang === "ar" ? "ar-OM" : "en-US";
       u.rate = 1.02;
+      u.onstart = () => setAiSpeaking(true);
+      u.onend = () => {
+        setAiSpeaking(false);
+        if (autoListenAfter) startMic();
+      };
+      u.onerror = () => setAiSpeaking(false);
       window.speechSynthesis.speak(u);
-    } catch {}
+    } catch {
+      setAiSpeaking(false);
+    }
   };
 
   useEffect(() => {
@@ -73,8 +131,9 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
-      try { recRef.current?.stop(); } catch {}
+      stopMic();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const startInterview = async () => {
@@ -96,13 +155,13 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to initialize interview");
       setQuestions(data.questions || []);
-      setEngineLabel(data.mode === "gemini" ? `Gemini Live (${data.model})` : "Gemini Live (Structured)");
+      setIsDeveloper(Boolean(data.isDeveloper));
       const firstQ = data.questions?.[0]?.prompt || "";
       const intro = `${data.greeting}\n\n${firstQ}`;
       setAssistantText(intro);
       setStarted(true);
       setActiveIdx(0);
-      speak(intro);
+      speak(intro, !data.isDeveloper);
     } catch (e: any) {
       setError(String(e?.message || e));
     } finally {
@@ -114,44 +173,27 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
     if (typeof window === "undefined") return;
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
-      setError(L("Voice recognition is not supported in this browser — please type your answer below.", "التعرف الصوتي غير مدعوم في هذا المتصفح — يرجى كتابة إجابتك أدناه."));
+      setError(
+        L(
+          "Voice recognition is not supported in this browser — please type your answer below.",
+          "التعرف الصوتي غير مدعوم في هذا المتصفح — يرجى كتابة إجابتك أدناه."
+        )
+      );
       return;
     }
-    if (recording) {
-      try { recRef.current?.stop(); } catch {}
-      setRecording(false);
-      return;
-    }
-    const r = new SpeechRec();
-    r.lang = lang === "ar" ? "ar-OM" : "en-US";
-    r.interimResults = true;
-    r.continuous = true;
-    r.onstart = () => setRecording(true);
-    r.onend = () => setRecording(false);
-    r.onerror = () => setRecording(false);
-    r.onresult = (evt: any) => {
-      let full = "";
-      for (let i = 0; i < evt.results.length; i++) {
-        full += evt.results[i][0].transcript + " ";
-      }
-      setAnswerDraft(full.trim());
-    };
-    recRef.current = r;
-    r.start();
+    if (recording) stopMic();
+    else startMic();
   };
 
   const submitAnswer = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!answerDraft.trim() || busy || !questions[activeIdx]) return;
-    if (recording) {
-      try { recRef.current?.stop(); } catch {}
-      setRecording(false);
-    }
+    if ((!answerDraft.trim() && !codeDraft.trim()) || busy || !questions[activeIdx]) return;
+    stopMic();
     setBusy(true);
     setError("");
     const currentQ = questions[activeIdx];
     const nextQ = questions[activeIdx + 1] || null;
-    const ans = answerDraft.trim();
+    const ans = answerDraft.trim() || "(Submitted via Coding Canvas)";
 
     try {
       const res = await fetch("/api/interview", {
@@ -164,6 +206,7 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
           requiredSkills: job?.requiredSkills || candidate?.skills || [],
           question: currentQ.prompt,
           answer: ans,
+          code: showCodingCanvas ? `${codeLanguage}:\n${codeDraft}` : "",
           nextQuestion: nextQ?.prompt || null,
           lang,
         }),
@@ -173,23 +216,24 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
 
       const newTurn: InterviewTurn = {
         qIndex: activeIdx + 1,
-        category: currentQ.category,
+        category: currentQ.category === "coding" ? "technical" : currentQ.category,
         question: currentQ.prompt,
-        answer: ans,
+        answer: showCodingCanvas && codeDraft.trim() ? `${ans}\n\n[${codeLanguage}]\n${codeDraft.trim()}` : ans,
         score: data.score ?? 75,
         feedback: data.feedback || "",
       };
       const updatedTurns = [...turns, newTurn];
       setTurns(updatedTurns);
       setAnswerDraft("");
+      setCodeDraft("");
 
       if (nextQ) {
         setActiveIdx(activeIdx + 1);
         setAssistantText(data.spokenReply);
-        speak(data.spokenReply);
+        speak(data.spokenReply, !isDeveloper);
       } else {
         setAssistantText(data.spokenReply);
-        speak(data.spokenReply);
+        speak(data.spokenReply, false);
         await finishInterview(updatedTurns);
       }
     } catch (e: any) {
@@ -223,7 +267,7 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
         jobId: job?.id || "JOB-NEDC-LIVE",
         jobTitle: job?.title || candidate?.jobTitle || "NEDC Role",
         status: "Completed",
-        provider: data.mode === "gemini" ? "Gemini Live" : "Gemini 2.0 Flash",
+        provider: "NAMA Live AI",
         overallScore: data.overallScore || 80,
         recommendation: data.recommendation || "review_further",
         criteria: data.criteria || {
@@ -256,8 +300,10 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
           </div>
           <div>
             <div className="font-bold text-sm flex items-center gap-2">
-              {L("NEDC Gemini Live AI Interview", "مقابلة نماء المباشرة عبر Gemini Live")}
-              <span className="chip bg-white/10 text-white text-[10px]">{engineLabel}</span>
+              {L("NAMA Live AI Interview", "مقابلة نماء الذكية المباشرة")}
+              <span className="chip bg-white/10 text-white text-[10px]">
+                {isDeveloper ? L("Voice + Coding Canvas", "صوت + لوحة برمجة") : L("90% Voice-to-Voice", "محادثة صوتية تفاعلية")}
+              </span>
             </div>
             <div className="text-xs text-white/70">
               {candidate ? `${candidate.fullName} · ${candidate.jobTitle}` : L("Live Structured Assessment", "تقييم مقابلة مباشر")}
@@ -300,23 +346,22 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs text-slate-600">
               <div className="font-bold text-sm text-navy flex items-center gap-2">
                 <ShieldCheck className="text-brand-600" size={18} />
-                {L("Candidate Consent & Interview Structure", "موافقة المرشح وهيكل المقابلة")}
+                {L("Candidate Consent & NAMA AI Voice Interview", "موافقة المرشح والمقابلة الصوتية المباشرة")}
               </div>
               <p>
                 {L(
-                  "This live AI interview consists of 4 structured questions covering experience, technical depth, role alignment, and problem-solving. You can speak using your microphone or type your answers. All AI scores are advisory only; final hiring decisions are made by human HR & engineering reviewers.",
-                  "تتكون هذه المقابلة المباشرة من 4 أسئلة منظمة تغطي الخبرة والعمق الفني وملاءمة الوظيفة وحل المشكلات. يمكنك التحدث عبر الميكروفون أو الكتابة. جميع درجات الذكاء الاصطناعي استشارية فقط والقرار النهائي للموارد البشرية."
+                  "This live NAMA AI interview conducts a natural voice-to-voice conversation covering your experience, technical depth, and problem-solving. For software & integration roles, an interactive Coding Canvas appears for the final two questions.",
+                  "تجري مقابلة نماء الذكية حواراً صوتياً مباشراً يغطي الخبرة والعمق الفني وحل المشكلات. وللوظائف البرمجية تظهر لوحة برمجة تفاعلية في آخر سؤالين."
                 )}
               </p>
             </div>
 
             <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              {L("I consent to participate in this structured Gemini Live interview and have my transcript reviewed by the NEDC hiring team.", "أوافق على المشاركة في المقابلة المباشرة ومراجعة النص من قبل فريق التوظيف في نماء.")}
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              {L(
+                "I consent to use my microphone for this NAMA AI voice interview and share the transcript with the hiring team.",
+                "أوافق على استخدام الميكروفون للمقابلة الصوتية ومشاركة النص مع فريق التوظيف."
+              )}
             </label>
 
             <div className="flex justify-end">
@@ -326,8 +371,8 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
                 onClick={startInterview}
                 className="btn-primary text-xs"
               >
-                <Sparkles size={14} />
-                {busy ? L("Connecting Gemini Live...", "جاري الاتصال بـ Gemini Live...") : L("Start Live Interview", "بدء المقابلة المباشرة")}
+                <Mic size={14} />
+                {busy ? L("Connecting NAMA Live AI...", "جاري الاتصال بـ NAMA AI...") : L("Start Voice Interview", "بدء المقابلة الصوتية")}
               </button>
             </div>
           </div>
@@ -336,62 +381,88 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
         {/* Phase 2: Active Live Interview */}
         {started && !completedRecord && (
           <div className="space-y-4">
-            {/* Progress */}
+            {/* Progress + Voice State */}
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-navy">
                 {L(`Question ${activeIdx + 1} of ${questions.length}`, `السؤال ${activeIdx + 1} من ${questions.length}`)} ·{" "}
                 <span className="text-brand-600">{CAT_LABELS[questions[activeIdx]?.category || "experience"]}</span>
               </span>
-              <div className="w-40 h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-brand-500 transition-all duration-300"
-                  style={{ width: `${((activeIdx + 1) / Math.max(1, questions.length)) * 100}%` }}
-                />
+              <div className="flex items-center gap-3">
+                <span className={`chip text-[10px] ${aiSpeaking ? "bg-brand-50 text-brand-700 animate-pulse" : recording ? "bg-rose-50 text-rose-700 animate-pulse" : "bg-slate-100 text-slate-600"}`}>
+                  {aiSpeaking ? L("NAMA AI Speaking...", "يتحدث NAMA AI...") : recording ? L("Listening to you...", "جاري الاستماع...") : L("Voice Ready", "الصوت جاهز")}
+                </span>
+                <div className="w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-brand-500 transition-all duration-300"
+                    style={{ width: `${((activeIdx + 1) / Math.max(1, questions.length)) * 100}%` }}
+                  />
+                </div>
               </div>
             </div>
 
             {/* AI Interviewer Prompt Card */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                <Sparkles size={13} /> {L("Gemini Live Interviewer", "محاور Gemini المباشر")}
+                <Sparkles size={13} /> {L("NAMA Live AI Interviewer", "محاور نماء الذكي المباشر")}
               </div>
               <div className="text-sm text-navy font-medium whitespace-pre-line leading-relaxed">
                 {assistantText}
               </div>
             </div>
 
-            {/* Completed Turns Preview */}
-            {turns.length > 0 && (
-              <div className="space-y-2 max-h-40 overflow-y-auto scroll-thin">
-                {turns.map((t) => (
-                  <div key={t.qIndex} className="p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs flex justify-between items-start gap-3">
-                    <div className="min-w-0">
-                      <div className="font-semibold text-slate-700 truncate">Q{t.qIndex}: {t.question}</div>
-                      <div className="text-slate-500 truncate mt-0.5">{t.answer}</div>
-                    </div>
-                    <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 font-bold">
-                      {t.score}/100
-                    </span>
+            {/* Coding Canvas (ONLY for Developer roles on last 2 questions) */}
+            {showCodingCanvas && (
+              <div className="rounded-2xl border border-slate-300 bg-slate-900 text-slate-100 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold text-white">
+                    <Code2 size={15} className="text-brand-400" />
+                    {L("Interactive Coding Canvas (Developer Assessment)", "لوحة البرمجة التفاعلية")}
                   </div>
-                ))}
+                  <select
+                    value={codeLanguage}
+                    onChange={(e) => setCodeLanguage(e.target.value)}
+                    className="bg-slate-800 text-white text-xs rounded-lg px-2.5 py-1 border border-slate-700"
+                  >
+                    <option>TypeScript</option>
+                    <option>Python</option>
+                    <option>SQL / PL-SQL</option>
+                    <option>JavaScript</option>
+                  </select>
+                </div>
+                <textarea
+                  rows={7}
+                  value={codeDraft}
+                  onChange={(e) => setCodeDraft(e.target.value)}
+                  placeholder={`// Write your ${codeLanguage} solution here...`}
+                  className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs mono text-emerald-300 focus:outline-none focus:border-brand-500"
+                />
               </div>
             )}
 
-            {/* Candidate Answer Box + Voice Mic */}
+            {/* 10% Interactive Safety/Scenario Check for Electricity/Grid roles on final question */}
+            {showUtilityScenarioCheck && (
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={safetyConfirm}
+                  onChange={(e) => setSafetyConfirm(e.target.checked)}
+                />
+                <span>
+                  {L(
+                    "Interactive Safety Check: I confirm Lockout/Tagout (LOTO) & permit-to-work isolation precedes any field fault diagnostic.",
+                    "تحقق السلامة التفاعلي: أؤكد تطبيق إجراءات العزل الآمن وتصريح العمل قبل أي فحص ميداني للأعطال."
+                  )}
+                </span>
+              </label>
+            )}
+
+            {/* Candidate Voice/Text Response */}
             <form onSubmit={submitAnswer} className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-slate-500">
-                <span>{L("Speak via microphone or type your response below:", "تحدث عبر الميكروفون أو اكتب إجابتك أدناه:")}</span>
-                {recording && (
-                  <span className="text-rose-600 font-semibold flex items-center gap-1 animate-pulse">
-                    ● {L("Listening...", "جاري الاستماع...")}
-                  </span>
-                )}
-              </div>
               <textarea
-                rows={4}
+                rows={3}
                 value={answerDraft}
                 onChange={(e) => setAnswerDraft(e.target.value)}
-                placeholder={L("Your spoken or typed answer appears here...", "ستظهر إجابتك الصوتية أو المكتوبة هنا...")}
+                placeholder={L("Speak into your microphone (live transcript appears here) or type...", "تحدث عبر الميكروفون ليظهر النص هنا أو اكتب إجابتك...")}
                 className="w-full rounded-xl border border-slate-300 p-3 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30"
                 disabled={busy}
               />
@@ -411,22 +482,22 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
 
                 <button
                   type="submit"
-                  disabled={busy || !answerDraft.trim()}
+                  disabled={busy || (!answerDraft.trim() && !codeDraft.trim())}
                   className="btn-primary text-xs"
                 >
                   <Send size={14} />
                   {busy
                     ? L("Evaluating...", "جاري التقييم...")
                     : activeIdx + 1 === questions.length
-                    ? L("Submit Final Answer & Generate Scorecard", "إرسال الإجابة النهائية وإصدار التقرير")
-                    : L("Submit Answer & Next Question", "إرسال والانتقال للسؤال التالي")}
+                    ? L("Finish & Generate Scorecard", "إنهاء وإصدار التقرير")
+                    : L("Submit Answer", "إرسال الإجابة")}
                 </button>
               </div>
             </form>
           </div>
         )}
 
-        {/* Phase 3: Completed Scorecard */}
+        {/* Phase 3: Completed */}
         {completedRecord && (
           <div className="space-y-4 py-2">
             <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
@@ -434,7 +505,7 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
                 <CheckCircle2 className="text-emerald-600 shrink-0" size={24} />
                 <div>
                   <div className="font-bold text-sm text-emerald-950">
-                    {L("Interview Completed & Saved to Interview Intelligence", "اكتملت المقابلة وتم حفظ التقرير في ذكاء المقابلات")}
+                    {L("Interview Completed & Saved to Interview Intelligence", "اكتملت المقابلة وتم حفظ التقرير")}
                   </div>
                   <div className="text-xs text-emerald-800 mt-0.5">{completedRecord.summary}</div>
                 </div>
@@ -459,7 +530,7 @@ export default function LiveInterviewRoom({ token, onClose, onCompleted }: Props
                 }}
                 className="btn-primary text-xs"
               >
-                {L("View Full Scorecard in Interview Intelligence", "عرض التقرير الكامل في ذكاء المقابلات")}
+                {L("View Scorecard in Interview Intelligence", "عرض التقرير في ذكاء المقابلات")}
                 <ArrowRight size={14} />
               </button>
             </div>

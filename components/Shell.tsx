@@ -24,14 +24,14 @@ export default function Shell() {
 type NavItem = { id: ModuleId; icon: any; en: string; ar: string; sub: string };
 
 const NAV: NavItem[] = [
-  { id: "ess", icon: Bot, en: "AI Self-Service & X-Ray", ar: "الخدمة الذاتية الذكية", sub: "Req 2–4, 12.1 · Spec F" },
-  { id: "talent", icon: Briefcase, en: "Talent & Hiring", ar: "استقطاب المواهب والتوظيف", sub: "Req 5.1 · Jobs & ATS" },
-  { id: "interviews", icon: Radio, en: "Interview Intelligence", ar: "ذكاء المقابلات (Gemini)", sub: "Gemini Live · Scorecards" },
-  { id: "manager", icon: ClipboardCheck, en: "Approvals & HR Console", ar: "الموافقات ومكتب الموارد", sub: "Req 4 · Spec F.4, F.5" },
-  { id: "lifecycle", icon: Workflow, en: "Lifecycle Automation", ar: "أتمتة دورة حياة الموظف", sub: "Req 5.1–5.2 · Spec A" },
-  { id: "analytics", icon: LineChart, en: "Analytics & Predictive", ar: "التحليلات والتنبؤ", sub: "Req 6 · Spec C, D, G" },
-  { id: "learning", icon: GraduationCap, en: "Learning & Competency", ar: "التعلم والكفاءات", sub: "Spec E.1–E.4" },
-  { id: "integrations", icon: Cable, en: "Integrations Hub", ar: "مركز التكامل", sub: "Req 1 · Spec B.1–B.7" },
+  { id: "ess", icon: Bot, en: "AI Self-Service & X-Ray", ar: "الخدمة الذاتية الذكية", sub: "Conversational HR" },
+  { id: "talent", icon: Briefcase, en: "Talent & Hiring", ar: "استقطاب المواهب والتوظيف", sub: "Jobs, ATS & Pipeline" },
+  { id: "interviews", icon: Radio, en: "Interview Intelligence", ar: "ذكاء المقابلات", sub: "NAMA Live AI" },
+  { id: "manager", icon: ClipboardCheck, en: "Approvals & HR Console", ar: "الموافقات ومكتب الموارد", sub: "AME & HR Desk" },
+  { id: "lifecycle", icon: Workflow, en: "Lifecycle Automation", ar: "أتمتة دورة حياة الموظف", sub: "HR Workflows" },
+  { id: "analytics", icon: LineChart, en: "Analytics & Predictive", ar: "التحليلات والتنبؤ", sub: "Workforce Insights" },
+  { id: "learning", icon: GraduationCap, en: "Learning & Competency", ar: "التعلم والكفاءات", sub: "Training & Skills" },
+  { id: "integrations", icon: Cable, en: "Integrations Hub", ar: "مركز التكامل", sub: "Oracle EBS & APIs" },
 ];
 
 // Visual grouping of the navigation (presentation only — module ids unchanged)
@@ -366,8 +366,8 @@ function SettingsModal() {
           <div className="flex items-center gap-3">
             <span className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center"><Settings size={19} /></span>
             <div>
-              <div className="text-[16px] font-semibold text-navy">{L("AI Engine Settings", "إعدادات محرك الذكاء الاصطناعي")}</div>
-              <div className="text-[12px] text-slate-500 flex items-center gap-1"><Sparkles size={12} /> AI Engine · Llama 3.3</div>
+              <div className="text-[16px] font-semibold text-navy">{L("NAMA AI Settings", "إعدادات محرك NAMA AI")}</div>
+              <div className="text-[12px] text-slate-500 flex items-center gap-1"><Sparkles size={12} /> NAMA AI Engine</div>
             </div>
           </div>
           <button onClick={() => s.setSettingsOpen(false)} className="icon-btn -me-2 -mt-1"><X size={18} /></button>
@@ -389,16 +389,16 @@ function SettingsModal() {
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <label className="text-[12px] font-semibold text-slate-700">{L("Gemini API Key (Live Interviews)", "مفتاح Gemini (للمقابلات المباشرة)")}</label>
+              <label className="text-[12px] font-semibold text-slate-700">{L("NAMA Voice AI Key (Live Interviews)", "مفتاح NAMA الصوتي (للمقابلات المباشرة)")}</label>
               {(s.settings.geminiApiKey || s.geminiServer) && <span className="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">{s.geminiServer ? L("Server Configured", "مُعد بالخادم") : L("Saved in browser", "محفوظ في المتصفح")}</span>}
             </div>
-            <input value={geminiKey} onChange={(e) => setGeminiKey(e.target.value)} type="password" placeholder="AIza..." className="mt-1.5 w-full border px-3 py-2.5 text-sm mono" />
+            <input value={geminiKey} onChange={(e) => setGeminiKey(e.target.value)} type="password" placeholder="AI..." className="mt-1.5 w-full border px-3 py-2.5 text-sm mono" />
           </div>
           <div>
-            <label className="text-[12px] font-semibold text-slate-700 block">{L("Model", "النموذج")}</label>
+            <label className="text-[12px] font-semibold text-slate-700 block">{L("Model Profile", "نمط المحرك")}</label>
             <select value={model} onChange={(e) => setModel(e.target.value)} className="mt-1.5 w-full border px-3 py-2.5 text-sm">
-              <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (default)</option>
-              <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+              <option value="llama-3.3-70b-versatile">NAMA AI Pro (Default)</option>
+              <option value="llama-3.1-8b-instant">NAMA AI Fast</option>
             </select>
           </div>
           <label className="flex items-center gap-2.5 text-[13px] text-slate-700 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">

@@ -4,9 +4,10 @@ import type { ApiCall, ChatMsg, ChatResponse, HRCase, Lang, LedgerItem, Notifica
 import { EMPLOYEES, Employee, POLICIES, PolicyDoc, ROLE_PERSONA } from "./ebs";
 import { prettyDate } from "./nlp";
 import {
-  ApplicationStage, CandidateApplication, computeAtsScore, INITIAL_APPLICATIONS, INITIAL_INTERVIEWS, INITIAL_JOBS,
+  ApplicationStage, CandidateApplication, INITIAL_APPLICATIONS, INITIAL_INTERVIEWS, INITIAL_JOBS,
   InterviewRecord, JobPosting, JobStatus, slugify,
 } from "./talent";
+import { scoreCandidate } from "./ats";
 
 export type ModuleId = "ess" | "manager" | "lifecycle" | "analytics" | "learning" | "integrations" | "compliance" | "talent" | "interviews";
 
@@ -90,7 +91,7 @@ interface Store {
   jobs: JobPosting[]; createJob: (j: Omit<JobPosting, "id" | "slug" | "createdAt" | "status"> & { status?: JobStatus }) => JobPosting;
   toggleJobStatus: (jobId: string, status: JobStatus) => void;
   applications: CandidateApplication[];
-  applyToJob: (a: { jobId: string; fullName: string; email: string; phone: string; location: string; experienceYears: number; skills: string[]; summary: string; source?: string }) => CandidateApplication | null;
+  applyToJob: (a: { jobId: string; fullName: string; email: string; phone: string; location: string; experienceYears: number; skills: string[]; domains?: string[]; resumeFilename?: string; resumeText?: string; summary: string; source?: string }) => CandidateApplication | null;
   moveApplicationStage: (appId: string, stage: ApplicationStage) => void;
   interviews: InterviewRecord[];
   saveInterview: (rec: InterviewRecord) => void;
@@ -355,10 +356,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const applyToJob = (a: { jobId: string; fullName: string; email: string; phone: string; location: string; experienceYears: number; skills: string[]; summary: string; source?: string }): CandidateApplication | null => {
+  const applyToJob = (a: { jobId: string; fullName: string; email: string; phone: string; location: string; experienceYears: number; skills: string[]; domains?: string[]; resumeFilename?: string; resumeText?: string; summary: string; source?: string }): CandidateApplication | null => {
     const job = jobs.find((j) => j.id === a.jobId);
     if (!job) return null;
-    const ats = computeAtsScore(job, { skills: a.skills, experienceYears: a.experienceYears });
+    const ats = scoreCandidate(job, { skills: a.skills, domains: a.domains, experienceYears: a.experienceYears }, a.resumeText || a.summary);
     const app: CandidateApplication = {
       id: `APP-${9010 + applications.length}`,
       jobId: job.id,
@@ -369,9 +370,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       location: a.location,
       experienceYears: a.experienceYears,
       skills: a.skills,
+      domains: a.domains,
+      resumeFilename: a.resumeFilename,
+      resumeText: a.resumeText,
       summary: a.summary,
       stage: "Applied",
-      atsScore: ats.atsScore,
+      atsScore: ats.score,
+      atsComponents: ats.components,
       matchedSkills: ats.matchedSkills,
       missingSkills: ats.missingSkills,
       interviewToken: `int-${uid()}`,

@@ -194,7 +194,7 @@ export default function ManagerConsole() {
         <div className="panel p-5 space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-slate-200">
             <div>
-              <div className="section-title">{L("HR Escalation & Grievance Case Desk (Spec F.4)", "مكتب تصعيد الحالات للموارد البشرية (المواصفة F.4)")}</div>
+              <div className="section-title">{L("HR Escalation & Grievance Case Desk", "مكتب تصعيد الحالات للموارد البشرية")}</div>
               <div className="text-xs text-slate-500">{L("Cases escalated from AI conversation with context, transcript & sentiment handover", "التذاكر المصعدة آلياً مع نقل سياق المحادثة وتحليل المشاعر")}</div>
             </div>
           </div>
@@ -271,7 +271,7 @@ export default function ManagerConsole() {
         <div className="panel p-5 space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-slate-200">
             <div>
-              <div className="section-title">{L("Governed HR Knowledge Base Manager (RFP Sec 10 & 21.9)", "مدير قاعدة المعرفة الموثوقة لسياسات الموارد (البند 10 و 21.9)")}</div>
+              <div className="section-title">{L("Governed HR Knowledge Base Manager", "مدير قاعدة المعرفة الموثوقة لسياسات الموارد")}</div>
               <div className="text-xs text-slate-500">{L("Zero hallucination RAG index: All policies require version, effective date & named HR owner", "فهرس سياسات معتمد: كل وثيقة مقيدة بإصدار وتاريخ نفاذ ومالك محدد")}</div>
             </div>
             <button onClick={() => setShowDocModal(true)} className="btn-primary text-xs">

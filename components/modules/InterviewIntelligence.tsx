@@ -75,12 +75,12 @@ export default function InterviewIntelligence() {
             <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-brand">
               <Sparkles size={21} />
             </span>
-            {L("AI Interview Intelligence (Gemini Live)", "ذكاء المقابلات بالذكاء الاصطناعي (Gemini Live)")}
+            {L("AI Interview Intelligence (NAMA Live)", "ذكاء المقابلات (NAMA Live)")}
           </div>
           <div className="text-[13px] text-white/60 mt-2 sm:ps-14 max-w-3xl">
             {L(
-              "Structured Gemini Live voice & text interviews, 4-criterion rubric evidence, full Q&A transcripts, and human-in-the-loop hiring decisions.",
-              "مقابلات صوتية ونصية منظمة عبر Gemini Live، تقييم وفق 4 معايير، تفريغ كامل للحوار، وقرارات توظيف بإشراف بشري."
+              "Structured NAMA Live AI voice & coding interviews, 4-criterion rubric evidence, full Q&A transcripts, and human-in-the-loop hiring decisions.",
+              "مقابلات صوتية وبرمجية منظمة عبر نماء، تقييم وفق 4 معايير، تفريغ كامل للحوار، وقرارات توظيف بإشراف بشري."
             )}
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function InterviewIntelligence() {
               onClick={() => setLiveToken(applications[0].interviewToken)}
               className="btn-primary text-xs"
             >
-              <Radio size={14} /> {L("Start New Gemini Live Interview", "بدء مقابلة Gemini مباشرة")}
+              <Radio size={14} /> {L("Start NAMA Live Interview", "بدء مقابلة نماء المباشرة")}
             </button>
           )}
         </div>
@@ -103,8 +103,8 @@ export default function InterviewIntelligence() {
         <div>
           <span className="font-bold">{L("Advisory AI Governance:", "حوكمة الذكاء الاصطناعي الاستشاري:")}</span>{" "}
           {L(
-            "Gemini Live scores and recommendations are advisory only. No candidate is shortlisted or rejected automatically — HR & Engineering managers record the final decision.",
-            "درجات وتوصيات Gemini استشارية فقط. لا يتم قبول أو رفض أي مرشح تلقائياً، والقرار النهائي بيد فريق الموارد البشرية والمديرين."
+            "NAMA Live AI scores and recommendations are advisory only. No candidate is shortlisted or rejected automatically — HR & Engineering managers record the final decision.",
+            "درجات وتوصيات NAMA AI استشارية فقط. لا يتم قبول أو رفض أي مرشح تلقائياً، والقرار النهائي بيد فريق الموارد البشرية والمديرين."
           )}
         </div>
       </div>
@@ -114,7 +114,7 @@ export default function InterviewIntelligence() {
         <div className="panel p-4">
           <div className="kpi-label">{L("Completed Interviews", "المقابلات المكتملة")}</div>
           <div className="text-[26px] font-bold text-navy mt-1 tabular-nums">{interviews.length}</div>
-          <div className="text-[11px] text-slate-500">{L("Powered by Gemini Live", "مدعوم بـ Gemini Live")}</div>
+          <div className="text-[11px] text-slate-500">{L("Powered by NAMA Live AI", "مدعوم بـ NAMA Live AI")}</div>
         </div>
         <div className="panel p-4">
           <div className="kpi-label">{L("Average Interview Score", "متوسط درجة المقابلات")}</div>
@@ -223,7 +223,7 @@ export default function InterviewIntelligence() {
                     onClick={() => setLiveToken(selected.token)}
                     className="btn-ghost text-xs"
                   >
-                    <Radio size={13} /> {L("Re-run Gemini Live", "إعادة المقابلة")}
+                    <Radio size={13} /> {L("Re-run NAMA Live", "إعادة المقابلة")}
                   </button>
                   <button
                     onClick={() => setDecisionModal("Rejected")}
@@ -242,7 +242,7 @@ export default function InterviewIntelligence() {
 
               {/* Executive Summary */}
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
-                <b className="text-navy">{L("Gemini Evaluation Summary:", "ملخص تقييم Gemini:")}</b>{" "}
+                <b className="text-navy">{L("NAMA AI Evaluation Summary:", "ملخص تقييم NAMA AI:")}</b>{" "}
                 {selected.summary}
               </div>
 
@@ -319,7 +319,7 @@ export default function InterviewIntelligence() {
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               {decisionModal === "Shortlisted"
-                ? `You reviewed ${selected.candidateName}'s Gemini Live interview evidence (${selected.overallScore}/100). Confirming will update the candidate's stage to Shortlisted in Hiring Pipeline.`
+                ? `You reviewed ${selected.candidateName}'s NAMA Live AI interview evidence (${selected.overallScore}/100). Confirming will update the candidate's stage to Shortlisted in Hiring Pipeline.`
                 : `Confirming will mark ${selected.candidateName} as Rejected in Hiring Pipeline.`}
             </p>
             <div className="flex justify-end gap-2 pt-2">

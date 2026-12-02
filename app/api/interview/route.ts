@@ -43,10 +43,17 @@ function parseJsonSafe<T>(raw: string): T | null {
 
 export async function GET() {
   return NextResponse.json({
-    service: "NEDC Gemini Live Interview Engine",
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    service: "NAMA Live AI Interview Engine",
+    configured: Boolean(process.env.GEMINI_API_KEY),
     model: GEMINI_MODEL,
   });
+}
+
+function detectDeveloperRole(jobTitle: string, skills: string[]): boolean {
+  const blob = `${jobTitle} ${skills.join(" ")}`.toLowerCase();
+  return /\b(developer|software|programmer|full[- ]?stack|backend|frontend|integration|oic|isg|sql|pl-sql|python|typescript|javascript|next\.js|react|api)\b/.test(
+    blob
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -60,27 +67,31 @@ export async function POST(req: NextRequest) {
     const lang = body?.lang === "ar" ? "ar" : "en";
 
     if (action === "start") {
+      const isDeveloper = detectDeveloperRole(jobTitle, requiredSkills);
       if (apiKey) {
         try {
-          const prompt = `You are a professional bilingual HR & technical interviewer at Nama Electricity Distribution Company (NEDC), Oman.
+          const prompt = `You are NAMA Live AI, a professional bilingual interviewer at Nama Electricity Distribution Company (NEDC), Oman.
 Generate 4 structured interview questions in ${lang === "ar" ? "Arabic" : "English"} for ${candidateName} applying for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering, Safety, Teamwork"}).
+${isDeveloper
+  ? "Because this is a technical/developer/integration role, Questions 3 and 4 MUST be hands-on coding or SQL/API architecture problems suitable for a live coding canvas."
+  : "Because this is an electricity/utility/operations role, all 4 questions should be conversational voice-to-voice engineering, safety, and problem-solving questions."}
 Return STRICT JSON:
 {
-  "greeting": "short warm spoken greeting introducing yourself as Nama Gemini Live Interviewer",
+  "greeting": "short warm spoken greeting introducing yourself as NAMA Live AI Interviewer",
   "questions": [
     { "category": "experience", "prompt": "..." },
     { "category": "technical", "prompt": "..." },
-    { "category": "role", "prompt": "..." },
-    { "category": "problem_solving", "prompt": "..." }
+    { "category": "${isDeveloper ? "coding" : "role"}", "prompt": "..." },
+    { "category": "${isDeveloper ? "coding" : "problem_solving"}", "prompt": "..." }
   ]
 }`;
           const raw = await callGemini(apiKey, prompt);
           const parsed = parseJsonSafe<{ greeting: string; questions: { category: string; prompt: string }[] }>(raw);
           if (parsed?.questions?.length) {
-            return NextResponse.json({ mode: "gemini", model: GEMINI_MODEL, ...parsed });
+            return NextResponse.json({ mode: "live", isDeveloper, ...parsed });
           }
         } catch {
-          // Fall through to deterministic questions
+          // Fall through
         }
       }
 
@@ -90,23 +101,43 @@ Return STRICT JSON:
           ? [
               { category: "experience", prompt: `حدثنا باختصار عن أبرز مشروع عملت عليه مؤخراً ويرتبط بوظيفة ${jobTitle}.` },
               { category: "technical", prompt: `ما هي خبرتك العملية في ${sk} وكيف تطبقها في بيئة العمل اليومية؟` },
-              { category: "role", prompt: `كيف تضمن الالتزام بمعايير السلامة وجودة الخدمة في ${jobTitle}؟` },
-              { category: "problem_solving", prompt: `صف موقفاً واجهت فيه مشكلة تشغيلية أو فنية مفاجئة، وكيف قمت بتشخيصها وحلها؟` },
+              {
+                category: isDeveloper ? "coding" : "role",
+                prompt: isDeveloper
+                  ? `في لوحة البرمجة أمامك، اكتب دالة أو استعلام SQL/REST يعالج التحقق من بيانات الموظف أو الإجازات بأمان.`
+                  : `كيف تضمن الالتزام بمعايير السلامة الكهربائية وجودة الخدمة في ${jobTitle}؟`,
+              },
+              {
+                category: isDeveloper ? "coding" : "problem_solving",
+                prompt: isDeveloper
+                  ? `في لوحة البرمجة، اكتب آلية إعادة المحاولة (Retry with Idempotency) عند تعطل استدعاء واجهة برمجية.`
+                  : `صف موقفاً واجهت فيه عطلاً مفاجئاً في الشبكة أو مشكلة تشغيلية، وكيف قمت بتشخيصها وحلها؟`,
+              },
             ]
           : [
               { category: "experience", prompt: `Walk me through a recent project you led that directly prepares you for ${jobTitle} at NEDC.` },
               { category: "technical", prompt: `How have you applied ${sk} in production or utility environments, and what trade-offs did you manage?` },
-              { category: "role", prompt: `In ${jobTitle}, how do you balance operational speed with strict safety, compliance, and reliability standards?` },
-              { category: "problem_solving", prompt: `Tell me about a high-pressure incident or unexpected failure you diagnosed. What steps did you take to resolve it?` },
+              {
+                category: isDeveloper ? "coding" : "role",
+                prompt: isDeveloper
+                  ? `Using the Coding Canvas, write a clean function or SQL/API handler that validates an employee leave request against overlap and balance rules.`
+                  : `In ${jobTitle}, how do you balance operational speed with strict HV safety, compliance, and grid reliability standards?`,
+              },
+              {
+                category: isDeveloper ? "coding" : "problem_solving",
+                prompt: isDeveloper
+                  ? `Using the Coding Canvas, implement an idempotent retry wrapper or query optimization for high-concurrency self-service requests.`
+                  : `Tell me about a high-pressure grid or operational incident you diagnosed. What exact steps did you take to isolate and resolve it?`,
+              },
             ];
 
       return NextResponse.json({
-        mode: "fallback",
-        model: "NEDC Structured Interviewer",
+        mode: "structured",
+        isDeveloper,
         greeting:
           lang === "ar"
             ? `مرحباً ${candidateName}، أهلاً بك في المقابلة الذكية لوظيفة ${jobTitle} في شركة نماء لتوزيع الكهرباء. سنبدأ بالسؤال الأول.`
-            : `Welcome ${candidateName} to your Nama Electricity Distribution Company live AI interview for ${jobTitle}. Let's begin with your first question.`,
+            : `Welcome ${candidateName} to your NAMA Live AI interview for ${jobTitle}. Let's begin with your first question.`,
         questions,
       });
     }
@@ -114,13 +145,15 @@ Return STRICT JSON:
     if (action === "turn") {
       const question = String(body?.question || "");
       const answer = String(body?.answer || "").trim();
+      const code = String(body?.code || "").trim();
+      const combinedAnswer = code ? `${answer}\n\n[Submitted Code]:\n${code}` : answer;
       const nextQuestion = body?.nextQuestion ? String(body.nextQuestion) : null;
 
-      if (apiKey && answer.length > 2) {
+      if (apiKey && combinedAnswer.length > 2) {
         try {
-          const prompt = `You are the Nama Electricity Distribution Company (NEDC) AI Interviewer evaluating a candidate for "${jobTitle}".
+          const prompt = `You are NAMA Live AI evaluating a candidate for "${jobTitle}" at Nama Electricity Distribution Company.
 Question asked: "${question}"
-Candidate's answer: "${answer}"
+Candidate's answer: "${combinedAnswer}"
 ${nextQuestion ? `Next question to transition into naturally: "${nextQuestion}"` : "This was the final question. Thank the candidate warmly."}
 Return STRICT JSON:
 {
@@ -131,10 +164,10 @@ Return STRICT JSON:
           const raw = await callGemini(apiKey, prompt);
           const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(raw);
           if (parsed && typeof parsed.score === "number") {
-            return NextResponse.json({ mode: "gemini", model: GEMINI_MODEL, ...parsed });
+            return NextResponse.json({ mode: "live", ...parsed });
           }
         } catch {
-          // Fall through to deterministic scoring
+          // Fall through
         }
       }
 

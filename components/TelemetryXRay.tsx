@@ -189,7 +189,7 @@ export default function TelemetryXRay({ telemetry, session }: TelemetryXRayProps
               {blocked ? L("Blocked", "محظور") : live ? L("Live", "مباشر") : L("Idle", "خامل")}
             </span>
             <span className="hidden xl:inline-flex items-center h-6 px-2 rounded-full text-[10.5px] font-semibold bg-white text-slate-600 ring-1 ring-inset ring-slate-200">
-              {telemetry?.mode === "groq" ? "Llama 3.3 · AI" : L("Deterministic", "محرك حتمي")}
+              {telemetry?.mode === "groq" ? "NAMA AI" : L("NAMA Engine", "محرك نماء")}
             </span>
           </div>
         </div>
@@ -259,7 +259,7 @@ export default function TelemetryXRay({ telemetry, session }: TelemetryXRayProps
           <div className="animate-fadeIn">
             <div className="flex items-center justify-between mb-2 px-0.5">
               <span className="text-[10.5px] font-semibold uppercase tracking-[.1em] text-slate-500">
-                {L("9-Layer Architecture Flow · Sec 7.1", "طبقات البنية التسع · البند 7.1")}
+                {L("9-Layer Architecture Flow", "طبقات البنية التسع")}
               </span>
               <span className="text-[10.5px] text-slate-500 tabular-nums">
                 {live ? L(`${passed} passed`, `${passed} ناجحة`) : L("Awaiting request", "بانتظار طلب")}
@@ -340,7 +340,7 @@ export default function TelemetryXRay({ telemetry, session }: TelemetryXRayProps
             <div className="rounded-xl bg-white border border-slate-200/80 shadow-xs p-3">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[10.5px] font-semibold uppercase tracking-[.1em] text-slate-500">
-                  {L("Guided transaction · Sec 9.3", "المعاملة الموجهة · البند 9.3")}
+                  {L("Guided transaction", "المعاملة الموجهة")}
                 </span>
                 <span className="font-mono text-[11px] font-semibold text-brand-600 tabular-nums">
                   {L("Step", "الخطوة")} {step} / 28
@@ -382,7 +382,7 @@ export default function TelemetryXRay({ telemetry, session }: TelemetryXRayProps
           <div className="animate-fadeIn space-y-2">
             <div className="flex items-center justify-between px-0.5">
               <span className="text-[10.5px] font-semibold uppercase tracking-[.1em] text-slate-500">
-                {L("EBS / OIC Payload Inspector · Sec 8.9", "مفتش رسائل EBS / OIC · البند 8.9")}
+                {L("EBS / OIC Payload Inspector", "مفتش رسائل EBS / OIC")}
               </span>
               <span className="inline-flex items-center gap-1 text-[10.5px] text-amber-700 font-medium">
                 <Lock size={11} />

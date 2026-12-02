@@ -18,7 +18,7 @@ export default function Analytics() {
         <div>
           <div className="text-lg sm:text-[22px] leading-tight font-semibold tracking-tight flex items-center gap-3">
             <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-brand"><LineChart size={21} /></span>
-            {L("HR Analytics, Performance & Predictive Decision Support (Req 6 · Spec C, D, G)", "تحليلات الموارد البشرية والأداء ودعم القرار (المتطلب 6 · المواصفات C, D, G)")}
+            {L("HR Analytics, Performance & Predictive Decision Support", "تحليلات الموارد البشرية والأداء ودعم القرار")}
           </div>
           <div className="text-[13px] text-white/60 mt-2 sm:ps-14 max-w-3xl">
             {L("Role-based governed dashboards: KPI tracking, goal alignment, sentiment analysis, workforce planning & continuous learning loop", "لوحات تحكم قائمة على الأدوار: تتبع مؤشرات الأداء، مواءمة الأهداف، تحليل المشاعر، تخطيط القوى العاملة والتحسين المستمر")}
@@ -67,7 +67,7 @@ export default function Analytics() {
         <div className="flex items-center gap-3">
           <ShieldCheck className="text-amber-700 shrink-0" size={18} />
           <div>
-            <span className="font-bold">{L("Governed Decision-Support & Controlled Learning (Req 6.3 & 2.4):", "دعم القرار المحكوم والتعلم المنضبط (المتطلب 6.3 و 2.4):")}</span>{" "}
+            <span className="font-bold">{L("Governed Decision-Support & Controlled Learning:", "دعم القرار المحكوم والتعلم المنضبط:")}</span>{" "}
             {L(
               "Analytics are generated from governed Oracle EBS data sources for decision support only. Automated HR actions remain subject to RBAC, Oracle AME approvals, and human review.",
               "تُستمد التحليلات من مصادر بيانات Oracle EBS المحكومة لدعم القرار فقط. تخضع جميع الإجراءات لضوابط الصلاحيات واعتمادات Oracle AME والمراجعة البشرية."
@@ -177,7 +177,7 @@ export default function Analytics() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="panel p-5">
-              <div className="kpi-label">{L("Supported Workforce (Req 10.1)", "القوى العاملة المدعومة (10.1)")}</div>
+              <div className="kpi-label">{L("Supported Workforce", "القوى العاملة المدعومة")}</div>
               <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-navy mt-1">~1,300</div>
               <div className="text-[11px] text-slate-500 mt-1">{L("Concurrent/active EBS employees", "موظف متزامن في Oracle HRMS")}</div>
             </div>
@@ -187,12 +187,12 @@ export default function Analytics() {
               <div className="text-[11px] text-emerald-700 mt-1">{L("Resolved without HR intervention", "تمت معالجتها دون تدخل الموارد")}</div>
             </div>
             <div className="panel p-5">
-              <div className="kpi-label">{L("No-IT Operational Reporting", "تقارير تشغيلية بدون IT")}</div>
+              <div className="kpi-label">{L("Self-Service Operational Reporting", "تقارير تشغيلية فورية")}</div>
               <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-navy mt-1">{L("Active", "مفعّل")}</div>
-              <div className="text-[11px] text-slate-500 mt-1">{L("Spec D.5 · Direct HR self-reporting", "المواصفة D.5 · تقارير مباشرة للموارد")}</div>
+              <div className="text-[11px] text-slate-500 mt-1">{L("Direct HR reporting without IT intervention", "تقارير مباشرة للموارد بدون تدخل IT")}</div>
             </div>
             <div className="panel p-5">
-              <div className="kpi-label">{L("Continuous Learning Loop (Req 2.4)", "حلقة التحسين المستمر (2.4)")}</div>
+              <div className="kpi-label">{L("Continuous Learning Loop", "حلقة التحسين المستمر")}</div>
               <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-amber-600 mt-1">{unresolved.filter((u) => u.status === "NEW").length}</div>
               <div className="text-[11px] text-amber-700 mt-1">{L("Queries queued for KB review", "استفسارات بانتظار مراجعة المعرفة")}</div>
             </div>
@@ -204,7 +204,7 @@ export default function Analytics() {
           <div className="panel p-5 space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
               <div>
-                <div className="section-title">{L("Continuous Learning & Feedback Loop (Req 2.4 · Spec F.5)", "آلية التعلم المستمر والتغذية الراجعة (المتطلب 2.4 · F.5)")}</div>
+                <div className="section-title">{L("Continuous Learning & Feedback Loop", "آلية التعلم المستمر والتغذية الراجعة")}</div>
                 <div className="text-xs text-slate-500">{L("Controlled governance review for low-confidence intents and centralized HR knowledge base updates", "مراجعة محكومة للاستفسارات منخفضة الثقة وتحديث قاعدة المعرفة المركزية")}</div>
               </div>
             </div>
@@ -262,22 +262,22 @@ export default function Analytics() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="panel p-5">
-              <div className="kpi-label">{L("Active Workforce Scale (Sec 2.0)", "حجم القوى العاملة (البند 2.0)")}</div>
+              <div className="kpi-label">{L("Active Workforce Scale", "حجم القوى العاملة")}</div>
               <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-navy mt-1">~1,300</div>
               <div className="text-[11px] text-slate-500 mt-1">{L("Oracle EBS HRMS concurrent scope", "نطاق المستخدمين في Oracle EBS")}</div>
             </div>
             <div className="panel p-5">
-              <div className="kpi-label">{L("Corporate KPI Alignment (Spec C.3)", "مواءمة مؤشرات الأداء (C.3)")}</div>
+              <div className="kpi-label">{L("Corporate KPI Alignment", "مواءمة مؤشرات الأداء")}</div>
               <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-emerald-600 mt-1">94.2%</div>
               <div className="text-[11px] text-emerald-700 mt-1">{L("Department goals linked to corporate KPIs", "أهداف الإدارات مرتبطة بمؤشرات الشركة")}</div>
             </div>
             <div className="panel p-5">
-              <div className="kpi-label">{L("Attrition Risk Band (Req 6.1)", "مؤشر مخاطر التسرب (6.1)")}</div>
+              <div className="kpi-label">{L("Attrition Risk Band", "مؤشر مخاطر التسرب")}</div>
               <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-amber-600 mt-1">{L("Low", "منخفض")}</div>
               <div className="text-[11px] text-slate-500 mt-1">{L("Predictive advisory indicator only", "مؤشر استشاري لدعم القرار فقط")}</div>
             </div>
             <div className="panel p-5">
-              <div className="kpi-label">{L("Employee Engagement (Spec G.2)", "مؤشر تفاعل الموظفين (G.2)")}</div>
+              <div className="kpi-label">{L("Employee Engagement", "مؤشر تفاعل الموظفين")}</div>
               <div className="text-[26px] leading-tight font-bold tracking-tight tabular-nums text-navy mt-1">82 / 100</div>
               <div className="text-[11px] text-emerald-700 mt-1">{L("Sentiment & self-service adoption", "تحليل المشاعر وتبني الخدمة الذاتية")}</div>
             </div>
@@ -286,18 +286,18 @@ export default function Analytics() {
           <ExecutiveCharts L={L} />
 
           <div className="panel p-5">
-            <div className="section-title mb-2">{L("Strategic Workforce Planning & Lean Optimization (Spec G.1–G.4)", "التخطيط الاستراتيجي للقوى العاملة والتحسين الرشيق (G.1–G.4)")}</div>
+            <div className="section-title mb-2">{L("Strategic Workforce Planning & Lean Optimization", "التخطيط الاستراتيجي للقوى العاملة والتحسين الرشيق")}</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs mt-3">
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <div className="font-bold text-slate-700">{L("Goal Alignment & Rewards (Spec C.3, C.5)", "مواءمة الأهداف والمكافآت (C.3, C.5)")}</div>
+                <div className="font-bold text-slate-700">{L("Goal Alignment & Rewards", "مواءمة الأهداف والمكافآت")}</div>
                 <div className="text-xs text-slate-500 mt-1">{L("Department KPIs aligned with corporate goals; performance-linked reward recommendations enabled", "ربط مؤشرات الإدارات بأهداف الشركة وتوصيات المكافآت المرتبطة بالأداء")}</div>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <div className="font-bold text-slate-700">{L("Lean Workforce Analytics (Spec G.3)", "تحليلات القوى العاملة الرشيقة (G.3)")}</div>
+                <div className="font-bold text-slate-700">{L("Lean Workforce Analytics", "تحليلات القوى العاملة الرشيقة")}</div>
                 <div className="text-xs text-slate-500 mt-1">{L("Identifies manual HR bottlenecks & optimizes turnaround without core EBS changes", "رصد الاختناقات اليدوية وتحسين زمن الإنجاز دون تعديل نواة Oracle EBS")}</div>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <div className="font-bold text-slate-700">{L("ICV & Omanisation Mandate (Sec 20, 23)", "نسبة التعمين والمحتوى المحلي (20، 23)")}</div>
+                <div className="font-bold text-slate-700">{L("ICV & Omanisation Mandate", "نسبة التعمين والمحتوى المحلي")}</div>
                 <div className="text-xs text-slate-500 mt-1">{L("Min 30% Omani project staffing & 60% company Omanisation tracked per tender terms", "30% حد أدنى للتعمين بالمشروع و60% بالشركة وفق شروط المناقصة")}</div>
               </div>
             </div>
@@ -315,14 +315,14 @@ export default function Analytics() {
             </div>
             <div className="space-y-2 text-xs max-h-96 overflow-y-auto scroll-thin">
               {[
-                "1. Req 6.3: All analytics generated strictly from governed Oracle EBS data sources",
-                "2. Req 7.3: RBAC & ABAC least-privilege aligned with Oracle EBS responsibilities",
-                "3. Req 7.4: Segregation of duties — AI advises, Oracle AME & humans approve",
-                "4. Req 2.4: Continuous learning / feedback under controlled HR governance",
-                "5. Req 9.1 / Spec H.2: In-country hosting & data residency within the Sultanate of Oman",
-                "6. Spec A.10 / H.1: Full compliance with Oman Personal Data Protection Law (PDPL)",
-                "7. Spec H.3: AI-driven privacy monitoring controls & PII masking",
-                "8. Spec L: Comprehensive audit trails with no tampering & 24-hour incident reporting",
+                "1. All analytics generated strictly from governed Oracle EBS data sources",
+                "2. RBAC & ABAC least-privilege aligned with Oracle EBS responsibilities",
+                "3. Segregation of duties — AI advises, Oracle AME & humans approve",
+                "4. Continuous learning / feedback under controlled HR governance",
+                "5. In-country hosting & data residency within the Sultanate of Oman",
+                "6. Full compliance with Oman Personal Data Protection Law (PDPL)",
+                "7. AI-driven privacy monitoring controls & PII masking",
+                "8. Comprehensive audit trails with immutable logging",
               ].map((step, idx) => (
                 <div key={idx} className="p-2 bg-slate-50 rounded border border-slate-200 font-medium text-slate-800">
                   {step}
