@@ -1,205 +1,22 @@
 "use client";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ResponsiveContainer, ScatterChart, Scatter, ZAxis, BarChart, Bar, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ReferenceArea, LabelList,
+  XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ReferenceArea,
 } from "recharts";
-import { Workflow, Play, CheckCircle2, Award, Clock, Timer, TrendingDown, Users, Zap, ShieldCheck, Sparkles, Layers } from "lucide-react";
+import {
+  Workflow, Play, CheckCircle2, Award, Clock, Timer, TrendingDown, Users, Zap,
+  ShieldCheck, Sparkles, Layers, Send, FileCode2, FileSpreadsheet, RotateCcw,
+  ChevronDown, ChevronRight, AlertTriangle, UserCheck, MessageSquarePlus, Server, Lock,
+} from "lucide-react";
 import { useStore } from "@/lib/store";
 import { CHART, SERIES, axisProps, ChartTooltip, Legend, ChartHeader, ClientOnly, CountUp, RadialGauge } from "@/components/charts/Charts";
+import {
+  LIFECYCLE_STAGES,
+  type LifecycleExecutionResult,
+  type LifecycleStage,
+} from "@/lib/lifecycle-data";
 
-interface Stage {
-  id: number;
-  nameEn: string;
-  nameAr: string;
-  descEn: string;
-  descAr: string;
-  score: number; // Release-1 Prioritization Score
-  volume: "High" | "Medium" | "Low";
-  manualEffort: "85%" | "70%" | "60%" | "75%" | "80%" | "90%";
-  ebsApiReadiness: "100% ISG Ready" | "FastFormula Ready" | "AME Workflow Ready";
-  steps: { step: number; titleEn: string; titleAr: string; actor: string }[];
-}
-
-const STAGES: Stage[] = [
-  {
-    id: 1,
-    nameEn: "1. Recruitment & Applicant Intake",
-    nameAr: "١. التوظيف واستقبال الطلبات",
-    descEn: "Automated candidate screening, Arabic CV parsing and interview scheduling",
-    descAr: "فرز السير الذاتية باللغة العربية وجدولة المقابلات آلياً",
-    score: 84,
-    volume: "High",
-    manualEffort: "85%",
-    ebsApiReadiness: "100% ISG Ready",
-    steps: [
-      { step: 1, titleEn: "Job requisition opened in Oracle iRecruitment", titleAr: "فتح طلب التوظيف في iRecruitment", actor: "HR Manager" },
-      { step: 2, titleEn: "Bilingual vacancy broadcast on NEDC Portal", titleAr: "نشر الإعلان ثنائي اللغة في بوابة نماء", actor: "AI Bot" },
-      { step: 3, titleEn: "Automated CV parsing & competency scoring", titleAr: "تحليل السير الذاتية وتحديد نسبة التطابق", actor: "NLP Engine" },
-      { step: 4, titleEn: "Stage candidate into Oracle HR applicant pool", titleAr: "تسجيل المترشح في سجلات المتقدمين في EBS", actor: "OIC Adapter" },
-    ],
-  },
-  {
-    id: 2,
-    nameEn: "2. New Hire Onboarding",
-    nameAr: "٢. تهيئة الموظفين الجدد",
-    descEn: "Digital document collection, IT asset provisioning and mandatory safety briefing",
-    descAr: "جمع المستندات الرقمية وصرف الأجهزة والتدريب الإلزامي على السلامة",
-    score: 92,
-    volume: "High",
-    manualEffort: "90%",
-    ebsApiReadiness: "100% ISG Ready",
-    steps: [
-      { step: 1, titleEn: "Generate Oracle FND User & Employee Number", titleAr: "توليد رقم الموظف وحساب FND_USER", actor: "API Gateway" },
-      { step: 2, titleEn: "Push bank IBAN & national ID to Oracle HRMS", titleAr: "إرسال الآيبان والرقم المدني إلى HRMS", actor: "ISG REST" },
-      { step: 3, titleEn: "Auto-enrol in High-Voltage Substation Safety", titleAr: "التسجيل التلقائي في دورة سلامة المحطات", actor: "Oracle OLM" },
-      { step: 4, titleEn: "Dispatch 1st-day briefing checklist via WhatsApp/Portal", titleAr: "إرسال قائمة مهام اليوم الأول للموظف", actor: "AI ESS" },
-    ],
-  },
-  {
-    id: 3,
-    nameEn: "3. Employee Administration",
-    nameAr: "٣. إدارة شؤون الموظفين",
-    descEn: "Self-service letters (NOC, salary certificates), ID renewals, and personal data changes",
-    descAr: "الشهادات والخطابات الرسمية (عدم ممانعة، راتب) وتحديث البيانات الشخصية",
-    score: 96,
-    volume: "High",
-    manualEffort: "85%",
-    ebsApiReadiness: "AME Workflow Ready",
-    steps: [
-      { step: 1, titleEn: "Employee requests Embassy/Ministry letter in chat", titleAr: "طلب خطاب سفارة أو وزارة عبر المحادثة", actor: "Employee" },
-      { step: 2, titleEn: "Verify active assignment & grade in EBS", titleAr: "التحقق من سريان التعيين والدرجة في EBS", actor: "ISG Adapter" },
-      { step: 3, titleEn: "Generate watermarked PDF with QR verification code", titleAr: "توليد الشهادة بختم ورمز التحقق الرقمي", actor: "AI Document Gen" },
-      { step: 4, titleEn: "Log issuance in Oracle HR administrative records", titleAr: "توثيق الإصدار في سجلات الموظف الإدارية", actor: "SSHR API" },
-    ],
-  },
-  {
-    id: 4,
-    nameEn: "4. Leave & Attendance Management",
-    nameAr: "٤. إدارة الإجازات والدوام",
-    descEn: "Multi-turn absence request, accrual calculation, overlap guardrails, AME routing",
-    descAr: "تقديم الإجازات واحتساب الأرصدة وفحص التعارض ومسار الموافقات",
-    score: 98,
-    volume: "High",
-    manualEffort: "90%",
-    ebsApiReadiness: "100% ISG Ready",
-    steps: [
-      { step: 1, titleEn: "Multi-turn slot collection (type, dates)", titleAr: "جمع تفاصيل الإجازة عبر الحوار الذكي", actor: "AI Assistant" },
-      { step: 2, titleEn: "Oracle Net Accrual Balance calculation", titleAr: "احتساب رصيد الإجازة الصافي من EBS", actor: "PER_ACCRUAL" },
-      { step: 3, titleEn: "Check existing absence & OLM training overlap", titleAr: "فحص تعارض الإجازات والدورات المجدولة", actor: "Validation Engine" },
-      { step: 4, titleEn: "Explicit employee confirmation click", titleAr: "التأكيد الصريح من الموظف على البطاقة", actor: "Employee" },
-      { step: 5, titleEn: "Route to Line Manager via Oracle AME (Zero DB Write)", titleAr: "تحويل الطلب للمدير عبر مسار موافقات AME", actor: "OIC Gateway" },
-    ],
-  },
-  {
-    id: 5,
-    nameEn: "5. Payroll & Compensation",
-    nameAr: "٥. الرواتب والمستحقات",
-    descEn: "Payslip archive retrieval, FastFormula deductions, loan deductions, salary advances",
-    descAr: "استعراض كشف الراتب واستقطاعات الصناديق والقروض والسلف المالية",
-    score: 95,
-    volume: "High",
-    manualEffort: "70%",
-    ebsApiReadiness: "FastFormula Ready",
-    steps: [
-      { step: 1, titleEn: "Query Oracle Payroll action information table", titleAr: "استعلام جدول PAY_ACTION_INFORMATION", actor: "ISG Service" },
-      { step: 2, titleEn: "Retrieve Basic, Field & Housing components", titleAr: "جلب مفردات الراتب الأساسي والبدلات", actor: "OIC Adapter" },
-      { step: 3, titleEn: "Display OMR payslip breakdown with SPF/JSF deductions", titleAr: "عرض تفاصيل الراتب والاستقطاعات بالريال", actor: "UI Card" },
-      { step: 4, titleEn: "Allow salary advance simulation & request", titleAr: "إتاحة محاكاة وطلب سلفة الراتب", actor: "Finance Adapter" },
-    ],
-  },
-  {
-    id: 6,
-    nameEn: "6. Benefits & Insurance (OAB)",
-    nameAr: "٦. المزايا والتأمين الصحي",
-    descEn: "Medical insurance claims, child education allowance, air ticket benefit claims",
-    descAr: "مطالبات التأمين الطبي وبدل تعليم الأبناء وتذاكر السفر السنوية",
-    score: 88,
-    volume: "Medium",
-    manualEffort: "75%",
-    ebsApiReadiness: "100% ISG Ready",
-    steps: [
-      { step: 1, titleEn: "Read Oracle Advanced Benefits enrolment records", titleAr: "قراءة اشتراكات الموظف في Oracle OAB", actor: "BEN_PRTT API" },
-      { step: 2, titleEn: "Verify family dependents eligibility", titleAr: "التحقق من أهلية المعالين والتابعين", actor: "Rule Engine" },
-      { step: 3, titleEn: "Submit reimbursement invoice to Finance", titleAr: "إرسال فاتورة المطالبة إلى قسم المالية", actor: "OIC Finance" },
-      { step: 4, titleEn: "Credit payment in subsequent payroll cycle", titleAr: "إدراج المستحق في مسير الرواتب القادم", actor: "Payroll FastFormula" },
-    ],
-  },
-  {
-    id: 7,
-    nameEn: "7. Learning & Development (OLM)",
-    nameAr: "٧. التعلم وتطوير الكفاءات",
-    descEn: "Competency gap identification, safety certifications, 1-click OLM course enrolment",
-    descAr: "تحديد الفجوات المهارية وشهادات السلامة والتسجيل بضغطة واحدة في OLM",
-    score: 90,
-    volume: "Medium",
-    manualEffort: "60%",
-    ebsApiReadiness: "100% ISG Ready",
-    steps: [
-      { step: 1, titleEn: "AI evaluates engineer grade & mandatory safety certs", titleAr: "تقييم الدرجة الوظيفية ومتطلبات السلامة", actor: "AI Engine" },
-      { step: 2, titleEn: "Recommend high-voltage & grid management courses", titleAr: "اقتراح دورات شبكات الجهد العالي والتحكم", actor: "Recommender" },
-      { step: 3, titleEn: "Call OTA_DELEGATE_BOOKING_API for direct enrolment", titleAr: "استدعاء واجهة التسجيل المباشر في OLM", actor: "ISG Adapter" },
-      { step: 4, titleEn: "Sync calendar event & dispatch QR ticket", titleAr: "مزامنة التقويم وتوليد تذكرة الحضور الرقمية", actor: "AI ESS" },
-    ],
-  },
-  {
-    id: 8,
-    nameEn: "8. Performance Management",
-    nameAr: "٨. إدارة الأداء والتقييم",
-    descEn: "Annual KPI goal alignment, mid-year check-ins, continuous feedback sentiment",
-    descAr: "مواءمة مؤشرات الأداء السنوية والتقييم النصفي ورصد انطباعات الموظف",
-    score: 82,
-    volume: "Medium",
-    manualEffort: "80%",
-    ebsApiReadiness: "AME Workflow Ready",
-    steps: [
-      { step: 1, titleEn: "Align department utility KPIs with employee goals", titleAr: "ربط أهداف مديرية التوزيع بأهداف المهندس", actor: "Performance API" },
-      { step: 2, titleEn: "Periodic conversational milestone check-ins", titleAr: "متابعة الإنجاز عبر حوارات دورية مع المساعد", actor: "AI Bot" },
-      { step: 3, titleEn: "Line Manager appraisal rating review in AME", titleAr: "تقييم المدير المباشر عبر مسار AME", actor: "Line Manager" },
-      { step: 4, titleEn: "Archive score in Oracle Appraisal tables", titleAr: "أرشفة النتيجة في سجلات تقييم الأداء", actor: "EBS Core" },
-    ],
-  },
-  {
-    id: 9,
-    nameEn: "9. Career Movement & Promotions",
-    nameAr: "٩. التدرج الوظيفي والترقيات",
-    descEn: "Internal vacancies, transfer eligibility validation, grade step progression",
-    descAr: "شواغر النقل الداخلي وفحص شروط الاستحقاق والترقية للدرجة التالية",
-    score: 79,
-    volume: "Low",
-    manualEffort: "85%",
-    ebsApiReadiness: "100% ISG Ready",
-    steps: [
-      { step: 1, titleEn: "Verify time-in-grade eligibility (min 3 years)", titleAr: "التحقق من إكمال المدة البينية (3 سنوات)", actor: "ISG Check" },
-      { step: 2, titleEn: "Submit internal mobility application", titleAr: "تقديم طلب النقل الداخلي لمحطة أخرى", actor: "Employee" },
-      { step: 3, titleEn: "Dual-manager approval workflow (Releasing & Receiving)", titleAr: "اعتماد مشترك بين المدير الحالي والمستقبل", actor: "Oracle AME" },
-      { step: 4, titleEn: "Update Oracle Assignment & Organization records", titleAr: "تحديث السجل الوظيفي وموقع العمل في EBS", actor: "HR Admin" },
-    ],
-  },
-  {
-    id: 10,
-    nameEn: "10. Separation, Clearance & Retirement",
-    nameAr: "١٠. نهاية الخدمة وإخلاء الطرف",
-    descEn: "Automated exit interview, inter-department clearance (Assets/Fleet/Finance), SPF handover",
-    descAr: "المقابلة الختامية وإخلاء الطرف الإلكتروني (العهد/المركبات) ونقل المعاش للحماية الاجتماعية",
-    score: 87,
-    volume: "Low",
-    manualEffort: "90%",
-    ebsApiReadiness: "FastFormula Ready",
-    steps: [
-      { step: 1, titleEn: "Resignation notice / retirement forecast initiated", titleAr: "تقديم إشعار التقاعد أو الاستقالة", actor: "Employee" },
-      { step: 2, titleEn: "Parallel clearance tasks (IT, Fleet, Tools, Finance)", titleAr: "إخلاء طرف متزامن (الأجهزة، المركبات، المالية)", actor: "Clearance Engine" },
-      { step: 3, titleEn: "Final settlement calculation (unused leave encashment)", titleAr: "احتساب مكافأة نهاية الخدمة وبدل الإجازات", actor: "FastFormula" },
-      { step: 4, titleEn: "End-date Oracle FND User & notify Social Protection Fund", titleAr: "إنهاء حساب FND_USER وإشعار صندوق الحماية", actor: "OIC Adapter" },
-    ],
-  },
-];
-
-/* ---------- Demo effort model (illustrative POC figures) ----------
- * annualTx  : requests per year across NEDC
- * minsManual: average handling minutes per request today (HR + employee + manager)
- * minsAuto  : average minutes per request once the stage is automated
- */
 const METRICS: Record<number, { shortEn: string; shortAr: string; annualTx: number; minsManual: number; minsAuto: number }> = {
   1: { shortEn: "Recruit", shortAr: "التوظيف", annualTx: 5200, minsManual: 35, minsAuto: 6 },
   2: { shortEn: "Onboard", shortAr: "التهيئة", annualTx: 640, minsManual: 240, minsAuto: 40 },
@@ -209,14 +26,49 @@ const METRICS: Record<number, { shortEn: string; shortAr: string; annualTx: numb
   6: { shortEn: "Benefits", shortAr: "المزايا", annualTx: 3400, minsManual: 50, minsAuto: 9 },
   7: { shortEn: "Learning", shortAr: "التعلم", annualTx: 2900, minsManual: 30, minsAuto: 4 },
   8: { shortEn: "Perform.", shortAr: "الأداء", annualTx: 2100, minsManual: 60, minsAuto: 18 },
-  9: { shortEn: "Career", shortAr: "الترقيات", annualTx: 420, minsManual: 120, minsAuto: 25 },
+  9: { shortEn: "Career", shortAr: "التنقل", annualTx: 420, minsManual: 120, minsAuto: 25 },
   10: { shortEn: "Exit", shortAr: "نهاية الخدمة", annualTx: 310, minsManual: 300, minsAuto: 60 },
 };
 
-const HUMAN_ACTORS = ["Employee", "Line Manager", "HR Manager", "HR Admin"];
+const HUMAN_ACTORS = ["Employee", "Line Manager", "HR Manager", "HR Admin", "Oracle AME"];
 const FTE_HOURS = 1800;
+const AUDIT_STORAGE_KEY = "nedc.lifecycle.audit.v1";
+const OPS_STORAGE_KEY = "nedc.lifecycle.ops.v1";
 
-const hoursOf = (s: Stage) => {
+interface AuditRecord {
+  txId: string;
+  stageId: number;
+  stageNameEn: string;
+  stageNameAr: string;
+  employeeId: string;
+  timestamp: string;
+  actorRole: string;
+  rbacScope: string;
+  pdplStatus: string;
+  oracleSyncStatus: string;
+  coreDbMods: number;
+  maskedFields: string[];
+  summaryEn: string;
+  summaryAr: string;
+}
+
+interface OpsCounters {
+  enrolledCourses: number;
+  approvedLeaves: number;
+  processedClearances: number;
+  hoursSavedToday: number;
+  txProcessed: number;
+}
+
+const DEFAULT_OPS: OpsCounters = {
+  enrolledCourses: 0,
+  approvedLeaves: 0,
+  processedClearances: 0,
+  hoursSavedToday: 14.5,
+  txProcessed: 12,
+};
+
+const hoursOf = (s: LifecycleStage) => {
   const m = METRICS[s.id];
   return {
     manual: Math.round((m.annualTx * m.minsManual) / 60),
@@ -225,16 +77,15 @@ const hoursOf = (s: Stage) => {
   };
 };
 
-/* Split a stage's per-request minutes across its steps (manual vs automated). */
-function stepMinutes(s: Stage) {
+function stepMinutes(s: LifecycleStage) {
   const m = METRICS[s.id];
-  const manualW = s.steps.map((_, i) => [1.2, 1, 1.4, 0.8, 1.1][i % 5]);
+  const manualW = s.steps.map((_, i) => [1.2, 1, 1.4, 0.8][i % 4]);
   const autoW = s.steps.map((st) => (HUMAN_ACTORS.includes(st.actor) ? 4 : 1));
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
   const mw = sum(manualW);
   const aw = sum(autoW);
   return s.steps.map((st, i) => ({
-    step: st.step,
+    step: st.id,
     manual: +((m.minsManual * manualW[i]) / mw).toFixed(1),
     auto: +((m.minsAuto * autoW[i]) / aw).toFixed(1),
   }));
@@ -243,7 +94,6 @@ function stepMinutes(s: Stage) {
 const ANIM = { animationDuration: 1100, animationEasing: "ease-out" as const };
 const fmtMin = (v: number) => (v >= 60 ? `${(v / 60).toFixed(v % 60 === 0 ? 0 : 1)} h` : `${v % 1 === 0 ? v : v.toFixed(1)} min`);
 
-/* ---------- Tooltip for the priority matrix ---------- */
 function MatrixTooltip({ active, payload, lang, L }: any) {
   if (!active || !payload || !payload.length) return null;
   const d = payload[0].payload;
@@ -260,56 +110,184 @@ function MatrixTooltip({ active, payload, lang, L }: any) {
 export default function Lifecycle() {
   const { L, lang, log, jobs, applications, interviews, ledger, enrolled, cases, jump } = useStore();
   const ar = lang === "ar";
-  const [selectedStage, setSelectedStage] = useState<Stage>(STAGES[0]); // Default to Recruitment & Intake
+
+  const [selectedStage, setSelectedStage] = useState<LifecycleStage>(LIFECYCLE_STAGES[0]);
+  const [selectedScenarioIdx, setSelectedScenarioIdx] = useState<0 | 1>(0);
+  const [customPrompt, setCustomPrompt] = useState("");
+  const [activeTab, setActiveTab] = useState<"execution" | "payload" | "audit">("execution");
+
   const [simulating, setSimulating] = useState(false);
-  const [activeStepIdx, setActiveStepIdx] = useState<number | null>(null);
-  const [doneRun, setDoneRun] = useState<number | null>(null);
+  const [phaseIdx, setPhaseIdx] = useState<number | null>(null);
+  const [phaseLabel, setPhaseLabel] = useState<string>("");
+  const [execResult, setExecResult] = useState<LifecycleExecutionResult | null>(null);
+  const [infoRequested, setInfoRequested] = useState(false);
+  const [expandedPayloadStep, setExpandedPayloadStep] = useState<number>(1);
 
-  const selectStage = (s: Stage) => {
-    if (simulating) return;
-    setSelectedStage(s);
-    setDoneRun(null);
-  };
+  const [auditTrail, setAuditTrail] = useState<AuditRecord[]>([]);
+  const [ops, setOps] = useState<OpsCounters>(DEFAULT_OPS);
 
-  const runSimulation = () => {
-    setSimulating(true);
-    setDoneRun(null);
-    setActiveStepIdx(0);
-    log({
-      employeeId: "E10231",
-      intent: `LIFECYCLE_RUN_${selectedStage.id}`,
-      endpoint: "POST /oic/api/v1/lifecycle/execute",
-      severity: "INFO",
-      category: "LIFECYCLE_AUTOMATION",
-      pdpl: "MINIMISED",
-      message: `Executed standardized automation for Stage ${selectedStage.id} (${selectedStage.nameEn})`,
-    });
-
-    let current = 0;
-    const interval = setInterval(() => {
-      current++;
-      if (current < selectedStage.steps.length) {
-        setActiveStepIdx(current);
-      } else {
-        clearInterval(interval);
-        setSimulating(false);
-        setActiveStepIdx(null);
-        setDoneRun(selectedStage.id);
-      }
-    }, 650);
-  };
-
-  /* ---------- Portfolio figures ---------- */
-  const portfolio = useMemo(() => {
-    const rows = STAGES.map((s) => ({ s, h: hoursOf(s) }));
-    const saved = rows.reduce((a, r) => a + r.h.saved, 0);
-    const manual = rows.reduce((a, r) => a + r.h.manual, 0);
-    const avgScore = Math.round(STAGES.reduce((a, s) => a + s.score, 0) / STAGES.length);
-    const steps = STAGES.reduce((a, s) => a + s.steps.length, 0);
-    return { saved, manual, avgScore, steps, fte: saved / FTE_HOURS, reduction: Math.round((saved / manual) * 100) };
+  useEffect(() => {
+    try {
+      const savedAudit = localStorage.getItem(AUDIT_STORAGE_KEY);
+      if (savedAudit) setAuditTrail(JSON.parse(savedAudit));
+      const savedOps = localStorage.getItem(OPS_STORAGE_KEY);
+      if (savedOps) setOps(JSON.parse(savedOps));
+    } catch {}
   }, []);
 
-  const matrix = STAGES.map((s) => ({
+  const currentScenario = selectedStage.scenarios[selectedScenarioIdx];
+
+  const selectStage = (s: LifecycleStage) => {
+    if (simulating) return;
+    setSelectedStage(s);
+    setSelectedScenarioIdx(0);
+    setCustomPrompt("");
+    setExecResult(null);
+    setPhaseIdx(null);
+    setInfoRequested(false);
+    setExpandedPayloadStep(1);
+  };
+
+  const appendAudit = (res: LifecycleExecutionResult, stg: LifecycleStage, empId: string) => {
+    const entry: AuditRecord = {
+      txId: res.auditEntry.txId,
+      stageId: stg.id,
+      stageNameEn: stg.nameEn,
+      stageNameAr: stg.nameAr,
+      employeeId: empId,
+      timestamp: res.auditEntry.timestamp,
+      actorRole: res.auditEntry.actorRole,
+      rbacScope: res.auditEntry.rbacScope,
+      pdplStatus: res.auditEntry.pdplStatus,
+      oracleSyncStatus: res.auditEntry.oracleSyncStatus,
+      coreDbMods: res.auditEntry.coreDbMods,
+      maskedFields: res.auditEntry.maskedFields,
+      summaryEn: res.summary.en,
+      summaryAr: res.summary.ar,
+    };
+    setAuditTrail((prev) => {
+      const next = [entry, ...prev].slice(0, 50);
+      try { localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const applyOpsDelta = (delta: LifecycleExecutionResult["operationalDelta"]) => {
+    setOps((prev) => {
+      const next: OpsCounters = {
+        enrolledCourses: prev.enrolledCourses + (delta.enrolledCourses || 0),
+        approvedLeaves: prev.approvedLeaves + (delta.approvedLeaves || 0),
+        processedClearances: prev.processedClearances + (delta.processedClearances || 0),
+        hoursSavedToday: +(prev.hoursSavedToday + delta.hoursSavedToday).toFixed(1),
+        txProcessed: prev.txProcessed + delta.txProcessed,
+      };
+      try { localStorage.setItem(OPS_STORAGE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const runWorkflow = async (action: "run" | "approve" | "escalate" = "run") => {
+    if (simulating) return;
+    setSimulating(true);
+    setInfoRequested(false);
+    setActiveTab("execution");
+    const promptToSend = customPrompt.trim() || (ar ? currentScenario.promptAr : currentScenario.promptEn);
+
+    const phases = [
+      L("QUEUED", "في الانتظار"),
+      L("ANALYZING", "جاري التحليل"),
+      L("ORACLE ISG SYNC", "مزامنة Oracle ISG"),
+      L("FINALIZING", "الاعتماد النهائي"),
+    ];
+    setPhaseIdx(0);
+    setPhaseLabel(phases[0]);
+
+    const apiPromise = fetch("/api/nama-ai/lifecycle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        stageId: selectedStage.id,
+        employeeId: currentScenario.employeeId,
+        scenarioText: promptToSend,
+        language: lang,
+        action,
+      }),
+    }).then((r) => r.json() as Promise<LifecycleExecutionResult>);
+
+    for (let i = 0; i < phases.length; i++) {
+      setPhaseIdx(i);
+      setPhaseLabel(phases[i]);
+      await new Promise((r) => setTimeout(r, action === "run" ? 320 : 180));
+    }
+
+    try {
+      const data = await apiPromise;
+      setExecResult(data);
+      appendAudit(data, selectedStage, currentScenario.employeeId);
+      if (action === "run" || action === "approve") {
+        applyOpsDelta(data.operationalDelta);
+      }
+      log({
+        employeeId: currentScenario.employeeId,
+        intent: `LIFECYCLE_${action.toUpperCase()}_${selectedStage.id}`,
+        endpoint: `POST /oic/api/v1/${selectedStage.oraclePackage.toLowerCase()}`,
+        severity: "INFO",
+        category: "LIFECYCLE_AUTOMATION",
+        pdpl: "MINIMISED",
+        message: data.summary.en,
+      });
+    } finally {
+      setSimulating(false);
+      setPhaseIdx(null);
+      setPhaseLabel("");
+    }
+  };
+
+  const resetSessionState = () => {
+    setAuditTrail([]);
+    setOps(DEFAULT_OPS);
+    setExecResult(null);
+    setInfoRequested(false);
+    try {
+      localStorage.removeItem(AUDIT_STORAGE_KEY);
+      localStorage.removeItem(OPS_STORAGE_KEY);
+    } catch {}
+  };
+
+  const exportAudit = (fmt: "json" | "csv") => {
+    if (auditTrail.length === 0) return;
+    let content = "";
+    let mime = "application/json";
+    if (fmt === "json") {
+      content = JSON.stringify(auditTrail, null, 2);
+    } else {
+      mime = "text/csv;charset=utf-8";
+      const header = "txId,timestamp,stageId,employeeId,actorRole,pdplStatus,oracleSyncStatus,coreDbMods";
+      const rows = auditTrail.map(
+        (r) => `"${r.txId}","${r.timestamp}",${r.stageId},"${r.employeeId}","${r.actorRole}","${r.pdplStatus}","${r.oracleSyncStatus}",${r.coreDbMods}`
+      );
+      content = [header, ...rows].join("\n");
+    }
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nedc-lifecycle-audit.${fmt}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  /* ---------- Portfolio analytics ---------- */
+  const portfolio = useMemo(() => {
+    const rows = LIFECYCLE_STAGES.map((s) => ({ s, h: hoursOf(s) }));
+    const saved = rows.reduce((a, r) => a + r.h.saved, 0);
+    const manual = rows.reduce((a, r) => a + r.h.manual, 0);
+    const avgScore = Math.round(LIFECYCLE_STAGES.reduce((a, s) => a + s.score, 0) / LIFECYCLE_STAGES.length);
+    const stepsCount = LIFECYCLE_STAGES.reduce((a, s) => a + s.steps.length, 0);
+    return { saved, manual, avgScore, stepsCount, fte: saved / FTE_HOURS, reduction: Math.round((saved / manual) * 100) };
+  }, []);
+
+  const matrix = LIFECYCLE_STAGES.map((s) => ({
     id: s.id,
     nameEn: s.nameEn,
     nameAr: s.nameAr,
@@ -319,7 +297,7 @@ export default function Lifecycle() {
     r: Math.sqrt(METRICS[s.id].annualTx),
   }));
 
-  const hoursData = STAGES.map((s) => {
+  const hoursData = LIFECYCLE_STAGES.map((s) => {
     const h = hoursOf(s);
     return { id: s.id, name: ar ? METRICS[s.id].shortAr : METRICS[s.id].shortEn, manual: h.manual, auto: h.auto };
   });
@@ -330,14 +308,14 @@ export default function Lifecycle() {
   const steps = stepMinutes(selectedStage);
   const timelineRows = [
     { row: `${L("Today", "حالياً")} · ${fmtMin(sel.minsManual)}`, ...Object.fromEntries(steps.map((s) => [`s${s.step}`, s.manual])) },
-    { row: `${L("With AI", "مع الأتمتة")} · ${fmtMin(sel.minsAuto)}`, ...Object.fromEntries(steps.map((s) => [`s${s.step}`, s.auto])) },
+    { row: `${L("With Nama AI", "مع نماء الذكي")} · ${fmtMin(sel.minsAuto)}`, ...Object.fromEntries(steps.map((s) => [`s${s.step}`, s.auto])) },
   ];
 
   const kpis = [
     { icon: Clock, label: L("Hours saved / year", "ساعات موفرة سنوياً"), value: portfolio.saved, suffix: "", decimals: 0 },
     { icon: Users, label: L("FTE capacity released", "طاقة موظفين محررة"), value: portfolio.fte, suffix: "", decimals: 1 },
     { icon: TrendingDown, label: L("Manual effort removed", "خفض الجهد اليدوي"), value: portfolio.reduction, suffix: "%", decimals: 0 },
-    { icon: Layers, label: L("Automated steps", "خطوات مؤتمتة"), value: portfolio.steps, suffix: "", decimals: 0 },
+    { icon: Layers, label: L("Automated workflows", "مسارات مؤتمتة"), value: portfolio.stepsCount, suffix: "", decimals: 0 },
   ];
 
   return (
@@ -349,7 +327,7 @@ export default function Lifecycle() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(55% 120% at 100% 0%, rgba(239,56,67,.09) 0%, rgba(239,56,67,0) 60%), radial-gradient(35% 90% at 0% 100%, rgba(59,111,216,.05) 0%, rgba(59,111,216,0) 60%)",
+              "radial-gradient(55% 120% at 100% 0%, rgba(227,30,36,.08) 0%, rgba(227,30,36,0) 60%), radial-gradient(35% 90% at 0% 100%, rgba(59,111,216,.05) 0%, rgba(59,111,216,0) 60%)",
           }}
         />
         <img aria-hidden src="/brand/nama-mark.png" alt="" className="pointer-events-none absolute -top-10 -end-10 w-56 opacity-[.05] rtl:-scale-x-100" />
@@ -357,37 +335,37 @@ export default function Lifecycle() {
         <div className="relative flex flex-col 2xl:flex-row gap-6 2xl:items-center justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-2 eyebrow !text-brand-600">
-              <Workflow size={14} /> {L("Lifecycle Automation", "أتمتة دورة حياة الموظف")}
+              <Workflow size={14} /> {L("Lifecycle Automation · Nama AI", "أتمتة دورة حياة الموظف · نماء الذكي")}
             </div>
             <h1 className="mt-2 text-[24px] sm:text-[28px] leading-tight font-bold tracking-tight text-navy">
-              {L("10 lifecycle stages, one automation backbone", "عشر مراحل لدورة حياة الموظف بعمود أتمتة واحد")}
+              {L("Enterprise HR lifecycle, unified on one sovereign backbone", "دورة حياة الموظف الكاملة على منصة سيادية موحدة")}
             </h1>
             <p className="mt-2 text-[13.5px] text-slate-500 max-w-2xl leading-relaxed">
               {L(
-                "From hiring to retirement, every stage runs the same standardized automation pattern on top of Oracle EBS HRMS. Pick a stage to see its workflow and the effort it removes.",
-                "من التوظيف حتى التقاعد، تعمل كل مرحلة بنفس نمط الأتمتة المعياري فوق Oracle EBS HRMS. اختر مرحلة لعرض مسارها والجهد الذي توفره."
+                "Execute live workflows across all 10 HR lifecycle stages on top of Oracle EBS HRMS with zero core database modifications and full Oman PDPL governance.",
+                "تنفيذ حي لمسارات العمل عبر مراحل الموارد البشرية العشر فوق Oracle EBS HRMS دون تعديل قاعدة البيانات وبامتثال كامل لقانون حماية البيانات العُماني."
               )}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
-                <ShieldCheck size={13} className="text-brand-500" /> {L("Zero core DB changes", "دون تعديل قاعدة البيانات")}
+                <ShieldCheck size={13} className="text-brand-500" /> {L("Oman PDPL Verified", "متوافق مع PDPL العُماني")}
               </span>
               <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
-                <Award size={13} className="text-brand-500" /> {L("Avg priority score", "متوسط الأولوية")} <b className="text-navy">{portfolio.avgScore}</b>
+                <Award size={13} className="text-brand-500" /> {L("Avg priority score", "متوسط الأولوية")} <b className="text-navy tabular-nums">{portfolio.avgScore}</b>
               </span>
               <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
-                <Sparkles size={13} className="text-brand-500" /> {L("10 / 10 stages API-ready", "10 / 10 مراحل جاهزة الواجهات")}
+                <Sparkles size={13} className="text-brand-500" /> {L("1,300 Employees · Oman DC", "1,300 موظف · استضافة عُمانية")}
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
             {kpis.map((k) => (
-              <div key={k.label} className="rounded-2xl bg-white/80 backdrop-blur border border-slate-200/80 shadow-xs px-4 py-3 min-w-[140px]">
+              <div key={k.label} className="rounded-2xl bg-white/85 backdrop-blur border border-slate-200/80 shadow-xs px-4 py-3 min-w-[140px]">
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
                   <k.icon size={13} className="text-brand-500" /> {k.label}
                 </div>
-                <div className="mt-1 text-[24px] leading-tight font-bold tracking-tight text-navy">
+                <div className="mt-1 text-[24px] leading-tight font-bold tracking-tight text-navy tabular-nums">
                   <CountUp value={k.value} decimals={k.decimals} suffix={k.suffix} />
                 </div>
               </div>
@@ -401,7 +379,7 @@ export default function Lifecycle() {
         <div className="panel p-5 animate-fadeUp">
           <ChartHeader
             title={L("Automation priority matrix", "مصفوفة أولوية الأتمتة")}
-            sub={L("Manual effort vs priority score. Bubble size is yearly request volume. Click a bubble to open the stage.", "الجهد اليدوي مقابل درجة الأولوية، وحجم الفقاعة هو عدد الطلبات السنوي. اضغط على فقاعة لفتح المرحلة.")}
+            sub={L("Manual effort vs priority score. Bubble size is yearly request volume. Click a bubble to open the module.", "الجهد اليدوي مقابل درجة الأولوية، وحجم الفقاعة هو عدد الطلبات السنوي.")}
           />
           <ClientOnly height={300}>
             <ResponsiveContainer width="100%" height={300}>
@@ -416,47 +394,52 @@ export default function Lifecycle() {
                 <ReferenceLine x={80} stroke={CHART.context} strokeDasharray="4 4" />
                 <ReferenceLine y={90} stroke={CHART.context} strokeDasharray="4 4" />
                 <Tooltip cursor={{ strokeDasharray: "3 3" }} content={<MatrixTooltip lang={lang} L={L} />} />
-                <Scatter data={matrix} onClick={(d: any) => { const s = STAGES.find((x) => x.id === d?.id); if (s) selectStage(s); }} className="cursor-pointer" {...ANIM}>
+                <Scatter data={matrix} onClick={(d: any) => { const s = LIFECYCLE_STAGES.find((x) => x.id === d?.id); if (s) selectStage(s); }} className="cursor-pointer" {...ANIM}>
                   {matrix.map((d) => (
-                    <Cell key={d.id} fill={d.id === selectedStage.id ? CHART.red : CHART.blue} fillOpacity={d.id === selectedStage.id ? 0.9 : 0.55} stroke="#fff" strokeWidth={2} />
+                    <Cell
+                      key={d.id}
+                      fill={d.id === selectedStage.id ? CHART.red : d.y >= 90 ? CHART.redSoft : CHART.ink}
+                      fillOpacity={d.id === selectedStage.id ? 0.92 : 0.7}
+                      stroke={d.id === selectedStage.id ? CHART.redDark : "#fff"}
+                      strokeWidth={d.id === selectedStage.id ? 2.5 : 1.5}
+                    />
                   ))}
-                  <LabelList dataKey="id" position="center" fill="#fff" stroke="none" fontSize={11} fontWeight={700} />
                 </Scatter>
               </ScatterChart>
             </ResponsiveContainer>
           </ClientOnly>
-          <div className="mt-1"><Legend items={[{ label: L("Selected stage", "المرحلة المختارة"), color: CHART.red }, { label: L("Other stages", "بقية المراحل"), color: CHART.blue }]} /></div>
+          <div className="mt-1">
+            <Legend items={[{ label: L("Selected module", "الوحدة المحددة"), color: CHART.red }, { label: L("Score 90+", "أولوية 90+"), color: CHART.redSoft }, { label: L("Other modules", "وحدات أخرى"), color: CHART.ink }]} />
+          </div>
         </div>
 
         <div className="panel p-5 animate-fadeUp">
           <ChartHeader
-            title={L("HR hours per year, before and after", "ساعات العمل السنوية قبل الأتمتة وبعدها")}
-            sub={L(`${portfolio.saved.toLocaleString()} hours a year handed back to the business across all 10 stages.`, `${portfolio.saved.toLocaleString()} ساعة سنوياً تعود للعمل عبر المراحل العشر.`)}
+            title={L("Manual vs automated hours per year", "الساعات اليدوية مقابل المؤتمتة سنوياً")}
+            sub={L("Estimated annual HR & employee effort across NEDC (1,300 employees). Click any bar to inspect.", "الجهد السنوي المقدر عبر نماء (1,300 موظف). اضغط على أي شريط للمعاينة.")}
           />
           <ClientOnly height={300}>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={hoursData} margin={{ top: 12, right: 4, left: -10, bottom: 0 }} barCategoryGap="22%" barGap={2}
-                onClick={(e: any) => { const id = e?.activePayload?.[0]?.payload?.id; const s = STAGES.find((x) => x.id === id); if (s) selectStage(s); }}>
-                <CartesianGrid vertical={false} stroke={CHART.grid} />
-                <XAxis dataKey="name" {...axisProps} interval={0} tick={{ fill: CHART.axis, fontSize: 10.5 }} />
-                <YAxis {...axisProps} tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)} />
-                <Tooltip cursor={{ fill: "rgba(239,56,67,0.06)" }} content={<ChartTooltip unit={L(" h", " س")} />} />
-                <Bar dataKey="manual" name={L("Manual today", "يدوي حالياً")} radius={[4, 4, 0, 0]} className="cursor-pointer" {...ANIM}>
-                  {hoursData.map((d) => <Cell key={d.id} fill={CHART.context} fillOpacity={d.id === selectedStage.id ? 1 : 0.55} />)}
-                </Bar>
-                <Bar dataKey="auto" name={L("With AI automation", "مع الأتمتة")} radius={[4, 4, 0, 0]} className="cursor-pointer" {...ANIM}>
-                  {hoursData.map((d) => <Cell key={d.id} fill={CHART.red} fillOpacity={d.id === selectedStage.id ? 1 : 0.55} />)}
+              <BarChart data={hoursData} layout="vertical" margin={{ top: 6, right: 16, left: 6, bottom: 4 }} barGap={3}
+                onClick={(e: any) => { const id = e?.activePayload?.[0]?.payload?.id; const s = LIFECYCLE_STAGES.find((x) => x.id === id); if (s) selectStage(s); }}>
+                <CartesianGrid stroke={CHART.grid} horizontal={false} />
+                <XAxis type="number" {...axisProps} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+                <YAxis type="category" dataKey="name" width={76} {...axisProps} tick={{ fill: CHART.ink, fontSize: 11 }} />
+                <Tooltip cursor={{ fill: "rgba(0,0,0,0.03)" }} content={<ChartTooltip formatter={(v: number) => `${v.toLocaleString()} h/yr`} />} />
+                <Bar dataKey="manual" name={L("Manual today", "يدوي حالياً")} fill={CHART.context} radius={[0, 4, 4, 0]} barSize={9} className="cursor-pointer" {...ANIM} />
+                <Bar dataKey="auto" name={L("With Nama AI", "مع نماء الذكي")} radius={[0, 4, 4, 0]} barSize={9} className="cursor-pointer" {...ANIM}>
+                  {hoursData.map((d) => <Cell key={d.id} fill={d.id === selectedStage.id ? CHART.redDark : CHART.red} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </ClientOnly>
-          <div className="mt-1"><Legend items={[{ label: L("Manual today", "يدوي حالياً"), color: CHART.context }, { label: L("With AI automation", "مع الأتمتة"), color: CHART.red }]} /></div>
+          <div className="mt-1"><Legend items={[{ label: L("Manual today", "يدوي حالياً"), color: CHART.context }, { label: L("With Nama AI", "مع نماء الذكي"), color: CHART.red }]} /></div>
         </div>
       </div>
 
-      {/* ---------- 10 stage cards, filling the row ---------- */}
+      {/* ---------- 10 stage cards ---------- */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {STAGES.map((stg) => {
+        {LIFECYCLE_STAGES.map((stg) => {
           const isSelected = selectedStage.id === stg.id;
           return (
             <button
@@ -475,107 +458,418 @@ export default function Lifecycle() {
                 </span>
               </div>
               <div className="text-[12.5px] font-semibold text-slate-800 leading-snug line-clamp-2">
-                {(ar ? stg.nameAr : stg.nameEn).replace(/^[0-9٠-٩]+\.\s*/, "")}
+                {ar ? stg.nameAr : stg.nameEn}
               </div>
               <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                 <div className="h-full rounded-full transition-all" style={{ width: `${stg.score}%`, background: isSelected ? CHART.red : CHART.context }} />
               </div>
-              <div className="text-[10.5px] text-slate-500">
-                {L(`${stg.volume} volume`, stg.volume === "High" ? "حجم مرتفع" : stg.volume === "Medium" ? "حجم متوسط" : "حجم منخفض")} · {stg.manualEffort} {L("manual", "يدوي")}
+              <div className="text-[10.5px] text-slate-500 flex items-center justify-between">
+                <span>{L(`${stg.volume} volume`, stg.volume === "High" ? "حجم مرتفع" : stg.volume === "Medium" ? "حجم متوسط" : "حجم منخفض")}</span>
+                <span className="tabular-nums">{stg.manualEffort} {L("manual", "يدوي")}</span>
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* ---------- Selected stage ---------- */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+      {/* ---------- Live Interactive Execution Console + Sidebar ---------- */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+        {/* Left 2 cols: Execution Console */}
         <div className="xl:col-span-2 panel p-5 space-y-5">
+          {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
             <div className="min-w-0">
-              <div className="font-bold text-base text-navy">{(ar ? selectedStage.nameAr : selectedStage.nameEn).replace(/^[0-9٠-٩]+\.\s*/, "")}</div>
-              <div className="text-xs text-slate-500 mt-0.5">{ar ? selectedStage.descAr : selectedStage.descEn}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-base text-navy">{ar ? selectedStage.nameAr : selectedStage.nameEn}</span>
+                <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px]">{selectedStage.ebsApiReadiness}</span>
+                <span className="chip bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] mono">{selectedStage.oraclePackage}</span>
+              </div>
+              <div className="text-xs text-slate-500 mt-1">{ar ? selectedStage.descAr : selectedStage.descEn}</div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200">{selectedStage.ebsApiReadiness}</span>
-              <button onClick={runSimulation} disabled={simulating} className="btn-primary text-xs disabled:opacity-60 flex items-center gap-1.5">
-                <Play size={14} className={simulating ? "animate-pulse" : ""} />
-                {simulating ? L("Running workflow...", "جاري تشغيل المسار...") : L("Run workflow", "تشغيل المسار")}
+          </div>
+
+          {/* Scenario Selector & Custom Prompt Bar */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="eyebrow">{L("Select Employee Scenario or Type Custom Request", "اختر سيناريو موظف أو اكتب طلباً مخصصاً")}</span>
+              <span className="text-[11px] text-slate-500 tabular-nums">
+                {currentScenario.employeeNameEn} · {currentScenario.grade} · <b className="text-navy">{currentScenario.salaryOmr}</b>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {selectedStage.scenarios.map((sc, idx) => {
+                const active = selectedScenarioIdx === idx;
+                return (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedScenarioIdx(idx as 0 | 1);
+                      setCustomPrompt("");
+                      setExecResult(null);
+                      setInfoRequested(false);
+                    }}
+                    className={`p-3 rounded-xl border text-start transition ${
+                      active ? "bg-white border-brand-400 ring-1 ring-brand-400 shadow-xs" : "bg-white/70 border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-xs font-bold text-navy truncate">{ar ? sc.employeeNameAr : sc.employeeNameEn}</span>
+                      <span className="text-[10px] mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{sc.employeeId}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 line-clamp-2">{ar ? sc.promptAr : sc.promptEn}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={customPrompt}
+                onChange={(e) => setCustomPrompt(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") runWorkflow("run"); }}
+                aria-label={L("Custom lifecycle prompt", "طلب دورة حياة مخصص")}
+                placeholder={ar ? currentScenario.promptAr : currentScenario.promptEn}
+                className="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              />
+              <button
+                type="button"
+                onClick={() => runWorkflow("run")}
+                disabled={simulating}
+                className="btn-primary text-xs shrink-0 justify-center disabled:opacity-60"
+              >
+                {simulating ? <Zap size={14} className="animate-spin" /> : <Play size={14} />}
+                {simulating
+                  ? `${phaseLabel || L("Running...", "جاري التنفيذ...")}`
+                  : L("Run Workflow with Nama AI", "تشغيل المسار عبر نماء الذكي")}
               </button>
             </div>
           </div>
 
-          {/* Step timeline chart */}
-          <div>
-            <div className="flex items-center justify-between gap-3 mb-1">
-              <div className="eyebrow">{L("Time per request, step by step", "الوقت لكل طلب حسب الخطوة")}</div>
-              <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
-                <TrendingDown size={12} /> {selCut}% {L("faster", "أسرع")}
-              </span>
-            </div>
-            <ClientOnly height={120}>
-              <ResponsiveContainer width="100%" height={120}>
-                <BarChart key={selectedStage.id} data={timelineRows} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 0 }} barCategoryGap="28%">
-                  <XAxis type="number" {...axisProps} tickFormatter={(v) => `${v}m`} domain={[0, "dataMax"]} />
-                  <YAxis type="category" dataKey="row" width={130} {...axisProps} tick={{ fill: CHART.ink, fontSize: 11.5, fontWeight: 600 }} />
-                  <Tooltip cursor={{ fill: "rgba(0,0,0,0.03)" }} content={<ChartTooltip formatter={(v: number) => fmtMin(v)} />} />
-                  {steps.map((s, i) => (
-                    <Bar key={s.step} dataKey={`s${s.step}`} stackId="t" name={`${L("Step", "الخطوة")} ${s.step}`} fill={SERIES[i % SERIES.length]}
-                      stroke="#fff" strokeWidth={1.5} radius={i === steps.length - 1 ? [0, 4, 4, 0] : 0} {...ANIM} />
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
-            </ClientOnly>
-            <div className="mt-1"><Legend items={steps.map((s, i) => ({ label: `${L("Step", "الخطوة")} ${s.step}`, color: SERIES[i % SERIES.length] }))} /></div>
-          </div>
-
-          {/* Steps */}
-          <div className="space-y-2">
-            <div className="eyebrow">{L("Automated workflow steps", "خطوات المسار المؤتمت")}</div>
-            {selectedStage.steps.map((step, idx) => {
-              const isCurrent = activeStepIdx === idx;
-              const isPassed = (activeStepIdx !== null && activeStepIdx > idx) || doneRun === selectedStage.id;
-              const sm = steps[idx];
+          {/* 3 Interactive Tabs */}
+          <div role="tablist" aria-label={L("Lifecycle workspace tabs", "تبويبات وحدة دورة الحياة")} className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
+            {[
+              { id: "execution" as const, icon: Workflow, en: "Live Execution & Approvals", ar: "التنفيذ الحي والموافقات" },
+              { id: "payload" as const, icon: FileCode2, en: "Oracle EBS ISG Payload Inspector", ar: "فاحص حزم Oracle EBS ISG" },
+              { id: "audit" as const, icon: ShieldCheck, en: `PDPL & Governance Audit Trail (${auditTrail.length})`, ar: `سجل التدقيق والحوكمة (${auditTrail.length})` },
+            ].map((t) => {
+              const on = activeTab === t.id;
               return (
-                <div
-                  key={step.step}
-                  className={`p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
-                    isCurrent ? "bg-amber-50 border-amber-400 shadow-sm" : isPassed ? "bg-emerald-50 border-emerald-300" : "bg-slate-50 border-slate-200"
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={on}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                    on ? "bg-navy text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-7 h-7 shrink-0 rounded-lg text-xs font-bold flex items-center justify-center text-white ${isCurrent ? "animate-pulse" : ""}`}
-                      style={{ background: isCurrent ? "#F59E0B" : isPassed ? CHART.good : SERIES[idx % SERIES.length] }}
-                    >
-                      {isPassed ? <CheckCircle2 size={16} /> : step.step}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-800">{ar ? step.titleAr : step.titleEn}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {L("Execution actor", "المنفذ")}: <span className="mono font-semibold">{step.actor}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="hidden sm:flex items-center gap-1.5 text-[11px] tabular-nums">
-                      <span className="text-slate-400 line-through">{fmtMin(sm.manual)}</span>
-                      <span className="text-slate-300">→</span>
-                      <span className="font-semibold text-emerald-700">{fmtMin(sm.auto)}</span>
-                    </div>
-                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${
-                      isCurrent ? "bg-amber-200 text-amber-900 font-bold" : isPassed ? "bg-emerald-200 text-emerald-900" : "bg-slate-200 text-slate-600"
-                    }`}>
-                      {isCurrent ? "RUNNING..." : isPassed ? "COMPLETED" : "READY"}
-                    </span>
-                  </div>
-                </div>
+                  <t.icon size={13} /> {ar ? t.ar : t.en}
+                </button>
               );
             })}
           </div>
+
+          {/* TAB 1: Live Execution & Approvals */}
+          {activeTab === "execution" && (
+            <div className="space-y-4">
+              {simulating && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2.5 animate-pulse">
+                  <div className="flex items-center justify-between text-xs font-bold text-amber-900">
+                    <span>{L("Nama AI Sovereign Core executing workflow...", "نماء الذكي ينفذ المسار حالياً...")}</span>
+                    <span className="mono">{phaseLabel}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-amber-100 overflow-hidden">
+                    <div
+                      className="h-full bg-amber-500 transition-all duration-300"
+                      style={{ width: `${((phaseIdx ?? 0) + 1) * 25}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {execResult && !simulating && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-bold text-emerald-800 flex items-center gap-1.5">
+                      <Sparkles size={13} /> {execResult.engine}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="chip bg-white border border-emerald-200 text-emerald-800">{execResult.region}</span>
+                      <span className="chip bg-white border border-emerald-200 text-emerald-800">{execResult.compliance}</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-800 leading-relaxed font-medium">
+                    {ar ? execResult.summary.ar : execResult.summary.en}
+                  </p>
+                </div>
+              )}
+
+              {/* 4 Animated Steps */}
+              <div className="space-y-2">
+                {(execResult ? execResult.steps : selectedStage.steps).map((st, idx) => {
+                  const isRunning = simulating && phaseIdx === idx;
+                  const isPassed =
+                    (simulating && phaseIdx !== null && phaseIdx > idx) ||
+                    (!simulating && execResult !== null);
+                  const stepStatus = execResult
+                    ? execResult.steps[idx].status
+                    : isRunning
+                    ? "ANALYZING..."
+                    : isPassed
+                    ? "COMPLETED"
+                    : "READY";
+
+                  const title = "title" in st ? (ar ? st.titleAr : st.title) : ar ? st.titleAr : st.titleEn;
+                  const reasoning = "aiReasoning" in st ? (ar ? st.aiReasoningAr : st.aiReasoning) : ar ? st.aiReasoningAr : st.aiReasoningEn;
+                  const policy = "policyRef" in st ? (ar ? st.policyRefAr : st.policyRef) : ar ? st.policyRefAr : st.policyRefEn;
+                  const sm = steps[idx];
+
+                  return (
+                    <div
+                      key={st.id}
+                      className={`p-3.5 rounded-xl border transition-all space-y-2 ${
+                        isRunning
+                          ? "bg-amber-50 border-amber-400 shadow-xs"
+                          : stepStatus === "AWAITING_APPROVAL"
+                          ? "bg-amber-50/60 border-amber-300"
+                          : stepStatus === "ESCALATED"
+                          ? "bg-rose-50/60 border-rose-300"
+                          : isPassed
+                          ? "bg-emerald-50/60 border-emerald-300"
+                          : "bg-slate-50 border-slate-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-7 h-7 shrink-0 rounded-lg text-xs font-bold flex items-center justify-center text-white ${isRunning ? "animate-pulse" : ""}`}
+                            style={{ background: isRunning ? "#F59E0B" : isPassed ? CHART.good : SERIES[idx % SERIES.length] }}
+                          >
+                            {isPassed ? <CheckCircle2 size={15} /> : st.id}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-slate-800">{title}</div>
+                            <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
+                              <span>{st.actor}</span>
+                              <span>·</span>
+                              <span className="mono text-[10.5px] text-slate-600">{st.oracleApi}</span>
+                              <span>·</span>
+                              <span className="text-brand-700 font-medium">{policy}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="hidden sm:flex items-center gap-1.5 text-[11px] tabular-nums">
+                            <span className="text-slate-400 line-through">{fmtMin(sm.manual)}</span>
+                            <span className="text-slate-300">→</span>
+                            <span className="font-semibold text-emerald-700">{fmtMin(sm.auto)}</span>
+                          </div>
+                          <span className={`text-[10px] mono px-2 py-0.5 rounded font-semibold ${
+                            isRunning
+                              ? "bg-amber-200 text-amber-900"
+                              : stepStatus === "AWAITING_APPROVAL"
+                              ? "bg-amber-200 text-amber-900"
+                              : stepStatus === "ESCALATED"
+                              ? "bg-rose-200 text-rose-900"
+                              : isPassed
+                              ? "bg-emerald-200 text-emerald-900"
+                              : "bg-slate-200 text-slate-600"
+                          }`}>
+                            {stepStatus}
+                          </span>
+                        </div>
+                      </div>
+                      {execResult && (
+                        <div className="text-[11.5px] text-slate-700 bg-white/80 rounded-lg px-3 py-2 border border-slate-200/70">
+                          {reasoning}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Human-in-the-Loop Action Card */}
+              {execResult?.requiresApproval && !simulating && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
+                      <AlertTriangle size={15} className="text-amber-600" />
+                      {L("Human-in-the-Loop AME Approval Required", "مطلوب اعتماد بشري عبر Oracle AME")}
+                    </div>
+                    <span className="text-[11px] text-amber-800 font-medium">
+                      {execResult.approvalChain.join(" → ")}
+                    </span>
+                  </div>
+                  {execResult.escalationReason && (
+                    <p className="text-xs text-amber-900">
+                      {ar ? execResult.escalationReason.ar : execResult.escalationReason.en}
+                    </p>
+                  )}
+                  {infoRequested && (
+                    <div className="text-xs bg-white border border-amber-200 rounded-lg px-3 py-2 text-amber-900">
+                      {L("Clarification request sent to employee via NEDC ESS Portal.", "تم إرسال طلب توضيح للموظف عبر بوابة الخدمة الذاتية.")}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => runWorkflow("approve")}
+                      className="btn-primary !py-1.5 text-xs"
+                    >
+                      <UserCheck size={13} /> {L("Approve as Line Manager", "اعتماد كمدير مباشر")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInfoRequested(true)}
+                      className="btn-ghost !py-1.5 text-xs bg-white border border-slate-200"
+                    >
+                      <MessageSquarePlus size={13} /> {L("Request Info", "طلب معلومات إضافية")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runWorkflow("escalate")}
+                      className="btn-ghost !py-1.5 text-xs bg-white border border-rose-200 text-rose-700 hover:bg-rose-50"
+                    >
+                      <Send size={13} /> {L("Escalate to HR Specialist", "تصعيد لأخصائي الموارد البشرية")}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Step timeline chart */}
+              <div className="pt-2">
+                <div className="flex items-center justify-between gap-3 mb-1">
+                  <div className="eyebrow">{L("Time per request, step by step", "الوقت لكل طلب حسب الخطوة")}</div>
+                  <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold tabular-nums">
+                    <TrendingDown size={12} /> {selCut}% {L("faster", "أسرع")}
+                  </span>
+                </div>
+                <ClientOnly height={120}>
+                  <ResponsiveContainer width="100%" height={120}>
+                    <BarChart key={selectedStage.id} data={timelineRows} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 0 }} barCategoryGap="28%">
+                      <XAxis type="number" {...axisProps} tickFormatter={(v) => `${v}m`} domain={[0, "dataMax"]} />
+                      <YAxis type="category" dataKey="row" width={135} {...axisProps} tick={{ fill: CHART.ink, fontSize: 11, fontWeight: 600 }} />
+                      <Tooltip cursor={{ fill: "rgba(0,0,0,0.03)" }} content={<ChartTooltip formatter={(v: number) => fmtMin(v)} />} />
+                      {steps.map((s, i) => (
+                        <Bar key={s.step} dataKey={`s${s.step}`} stackId="t" name={`${L("Step", "الخطوة")} ${s.step}`} fill={SERIES[i % SERIES.length]}
+                          stroke="#fff" strokeWidth={1.5} radius={i === steps.length - 1 ? [0, 4, 4, 0] : 0} {...ANIM} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ClientOnly>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: Oracle EBS ISG Payload Inspector */}
+          {activeTab === "payload" && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="chip bg-emerald-100 text-emerald-800 font-semibold">{L("Zero Core EBS Modifications", "صفر تعديلات على نواة Oracle")}</span>
+                  <span className="chip bg-white border border-slate-200 text-slate-700 tabular-nums">{L("Latency ~138ms", "الاستجابة ~138ms")}</span>
+                  <span className="chip bg-white border border-slate-200 text-slate-700">{L("RBAC Scope: Verified", "صلاحية RBAC: متحقق")}</span>
+                </div>
+                <span className="mono text-[11px] text-slate-500">OIC / REST ISG Gateway</span>
+              </div>
+
+              {selectedStage.steps.map((st) => {
+                const open = expandedPayloadStep === st.id;
+                return (
+                  <div key={st.id} className="rounded-xl border border-slate-200 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedPayloadStep(open ? 0 : st.id)}
+                      className="w-full px-4 py-3 bg-white hover:bg-slate-50 flex items-center justify-between gap-3 text-start"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-navy">{ar ? st.titleAr : st.titleEn}</div>
+                        <div className="text-[11px] mono text-slate-500">{st.oracleApi}</div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {st.piiMaskedFields.length > 0 && (
+                          <span className="chip bg-amber-50 text-amber-800 border border-amber-200 text-[10px]">
+                            PDPL Masked: {st.piiMaskedFields.length}
+                          </span>
+                        )}
+                        {open ? <ChevronDown size={15} className="text-slate-400" /> : <ChevronRight size={15} className="text-slate-400 rtl:rotate-180" />}
+                      </div>
+                    </button>
+                    {open && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 bg-slate-950 text-slate-100 text-[11px] mono">
+                        <div>
+                          <div className="text-emerald-400 font-semibold mb-1.5">REQUEST PAYLOAD (ISG REST)</div>
+                          <pre className="overflow-x-auto leading-relaxed">{JSON.stringify(st.requestPayload, null, 2)}</pre>
+                        </div>
+                        <div>
+                          <div className="text-sky-400 font-semibold mb-1.5">RESPONSE PAYLOAD (200 OK)</div>
+                          <pre className="overflow-x-auto leading-relaxed">{JSON.stringify(st.responsePayload, null, 2)}</pre>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* TAB 3: PDPL & Governance Audit Trail */}
+          {activeTab === "audit" && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-slate-500">
+                  {L("Immutable session governance log with Oman PDPL PII masking.", "سجل حوكمة غير قابل للتعديل مع إخفاء البيانات وفق قانون PDPL العُماني.")}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => exportAudit("json")} disabled={auditTrail.length === 0} className="btn-ghost !py-1.5 text-xs border border-slate-200 disabled:opacity-40">
+                    <FileCode2 size={13} /> JSON
+                  </button>
+                  <button type="button" onClick={() => exportAudit("csv")} disabled={auditTrail.length === 0} className="btn-ghost !py-1.5 text-xs border border-slate-200 disabled:opacity-40">
+                    <FileSpreadsheet size={13} /> CSV
+                  </button>
+                  <button type="button" onClick={resetSessionState} className="btn-ghost !py-1.5 text-xs border border-rose-200 text-rose-700 hover:bg-rose-50">
+                    <RotateCcw size={13} /> {L("Reset Session State", "إعادة تعيين الجلسة")}
+                  </button>
+                </div>
+              </div>
+
+              {auditTrail.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
+                  {L("Run any lifecycle workflow to record an immutable PDPL & Oracle ISG audit entry.", "شغّل أي مسار عمل لتسجيل قيد تدقيق فوري وفق PDPL.")}
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[380px] overflow-y-auto scroll-thin pe-1">
+                  {auditTrail.map((a) => (
+                    <div key={a.txId} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="mono font-bold text-navy">{a.txId}</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          <span className="chip bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">{a.oracleSyncStatus}</span>
+                          <span className="chip bg-brand-50 text-brand-700 border border-brand-200 text-[10px]">{a.pdplStatus}</span>
+                        </div>
+                      </div>
+                      <div className="text-slate-700 font-medium">{ar ? a.summaryAr : a.summaryEn}</div>
+                      <div className="text-[11px] text-slate-500 flex flex-wrap gap-3">
+                        <span>{a.employeeId}</span>
+                        <span>·</span>
+                        <span>{a.actorRole}</span>
+                        <span>·</span>
+                        <span>{L("Masked", "محجوب")}: {a.maskedFields.length > 0 ? a.maskedFields.join(", ") : "none"}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Right: scoring and impact */}
+        {/* Right Sidebar: Scoring, Sovereign Telemetry, Live Operational State */}
         <div className="panel p-5 space-y-4">
           <div className="section-title pb-2 border-b border-slate-200">{L("Release-1 automation scoring", "تقييم أولوية الأتمتة للإصدار الأول")}</div>
 
@@ -588,83 +882,91 @@ export default function Lifecycle() {
               <div className="text-[13px] font-semibold text-navy leading-snug">
                 {selectedStage.score >= 90 ? L("Top priority for Release 1", "أولوية قصوى للإصدار الأول") : L("Planned for Release 1", "مخطط للإصدار الأول")}
               </div>
-              <div className="text-[11px] text-slate-500">
-                {L("Rank", "الترتيب")} <b className="text-navy">#{[...STAGES].sort((a, b) => b.score - a.score).findIndex((s) => s.id === selectedStage.id) + 1}</b> {L("of 10 stages", "من 10 مراحل")}
+              <div className="text-[11px] text-slate-500 tabular-nums">
+                {L("Rank", "الترتيب")} <b className="text-navy">#{[...LIFECYCLE_STAGES].sort((a, b) => b.score - a.score).findIndex((s) => s.id === selectedStage.id) + 1}</b>
               </div>
             </div>
           </div>
 
-          {/* Live Portal Integration Link for this stage */}
-          {(() => {
-            const map: Record<number, { count: string; target: any; labelEn: string; labelAr: string }> = {
-              1: { count: `${jobs.length} jobs · ${applications.length} candidates · ${interviews.length} interviews`, target: "talent", labelEn: "Open Talent & Hiring", labelAr: "فتح التوظيف" },
-              2: { count: `${applications.filter((a) => a.stage === "Offer" || a.stage === "Hired").length} onboarding · ${enrolled.length} safety courses`, target: "talent", labelEn: "Open Onboarding Pipeline", labelAr: "فتح مسار التهيئة" },
-              3: { count: `${ledger.filter((l) => l.type === "PROFILE").length} profile transactions`, target: "ess", labelEn: "Open Self-Service", labelAr: "فتح الخدمة الذاتية" },
-              4: { count: `${ledger.filter((l) => l.type === "LEAVE").length} leave requests in AME`, target: "ess", labelEn: "Open Leave & Attendance", labelAr: "فتح الإجازات" },
-              5: { count: `OMR Payroll Archive · ISG Connected`, target: "ess", labelEn: "Open Payroll Assistant", labelAr: "فتح الرواتب" },
-              6: { count: `Oracle OAB Enrolments Active`, target: "ess", labelEn: "Open Benefits", labelAr: "فتح المزايا" },
-              7: { count: `${enrolled.length} enrolled courses`, target: "learning", labelEn: "Open LMS Platform", labelAr: "فتح منصة التعلم" },
-              8: { count: `Corporate KPI & Sentiment Active`, target: "analytics", labelEn: "Open Performance Analytics", labelAr: "فتح تحليلات الأداء" },
-              9: { count: `${applications.length} mobility & talent records`, target: "talent", labelEn: "Open Career Mobility", labelAr: "فتح الترقيات" },
-              10: { count: `${cases.length} HR desk cases`, target: "ess", labelEn: "Open HR Case Handover", labelAr: "فتح مكتب الموارد" },
-            };
-            const info = map[selectedStage.id];
-            return (
-              <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 space-y-2 text-xs">
-                <div className="font-bold text-navy">{L("Live Operational State", "الحالة التشغيلية المباشرة")}</div>
-                <div className="text-slate-600">{info.count}</div>
-                <button onClick={() => jump(info.target)} className="btn-primary !py-1.5 w-full justify-center text-xs">
+          {/* Sovereign Telemetry Strip */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-[11px]">
+            <div className="font-bold text-navy flex items-center gap-1.5">
+              <Server size={13} className="text-brand-500" /> {L("Sovereign Telemetry", "القياس السيادي المباشر")}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 text-slate-600">
+              <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/70">
+                <div className="text-[10px] text-slate-400">{L("Engine", "المحرك")}</div>
+                <div className="font-semibold text-navy">Nama AI</div>
+              </div>
+              <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/70">
+                <div className="text-[10px] text-slate-400">{L("Hosting", "الاستضافة")}</div>
+                <div className="font-semibold text-navy">{L("Oman In-Country", "داخل عُمان")}</div>
+              </div>
+              <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/70">
+                <div className="text-[10px] text-slate-400">{L("PDPL Shield", "درع PDPL")}</div>
+                <div className="font-semibold text-emerald-700 flex items-center gap-1"><Lock size={10} /> {L("Active", "نشط")}</div>
+              </div>
+              <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/70">
+                <div className="text-[10px] text-slate-400">{L("Workforce", "القوى العاملة")}</div>
+                <div className="font-semibold text-navy tabular-nums">1,300</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Dynamic Live Operational State */}
+          <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3.5 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-navy">{L("Live Operational State", "الحالة التشغيلية المباشرة")}</span>
+              <span className="chip bg-white border border-brand-200 text-brand-700 text-[10px] tabular-nums">{ops.txProcessed} tx</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <div className="bg-white rounded-lg p-2 border border-slate-200/80">
+                <div className="text-slate-500">{L("Enrolled Courses", "دورات مسجلة")}</div>
+                <div className="font-bold text-navy text-sm tabular-nums">{enrolled.length + ops.enrolledCourses}</div>
+              </div>
+              <div className="bg-white rounded-lg p-2 border border-slate-200/80">
+                <div className="text-slate-500">{L("Approved Leaves", "إجازات معتمدة")}</div>
+                <div className="font-bold text-navy text-sm tabular-nums">{ledger.filter((l) => l.type === "LEAVE").length + ops.approvedLeaves}</div>
+              </div>
+              <div className="bg-white rounded-lg p-2 border border-slate-200/80">
+                <div className="text-slate-500">{L("Clearances", "إخلاءات طرف")}</div>
+                <div className="font-bold text-navy text-sm tabular-nums">{cases.length + ops.processedClearances}</div>
+              </div>
+              <div className="bg-white rounded-lg p-2 border border-slate-200/80">
+                <div className="text-slate-500">{L("Hours Saved Today", "ساعات موفرة اليوم")}</div>
+                <div className="font-bold text-emerald-700 text-sm tabular-nums">{ops.hoursSavedToday} h</div>
+              </div>
+            </div>
+            {(() => {
+              const targetMap: Record<number, { target: any; labelEn: string; labelAr: string }> = {
+                1: { target: "talent", labelEn: "Open Talent & Hiring", labelAr: "فتح التوظيف" },
+                2: { target: "talent", labelEn: "Open Onboarding Pipeline", labelAr: "فتح مسار التهيئة" },
+                3: { target: "ess", labelEn: "Open Self-Service", labelAr: "فتح الخدمة الذاتية" },
+                4: { target: "ess", labelEn: "Open Leave & Attendance", labelAr: "فتح الإجازات" },
+                5: { target: "ess", labelEn: "Open Payroll Assistant", labelAr: "فتح الرواتب" },
+                6: { target: "ess", labelEn: "Open Benefits", labelAr: "فتح المزايا" },
+                7: { target: "learning", labelEn: "Open LMS Platform", labelAr: "فتح منصة التعلم" },
+                8: { target: "analytics", labelEn: "Open Performance Analytics", labelAr: "فتح تحليلات الأداء" },
+                9: { target: "talent", labelEn: "Open Career Mobility", labelAr: "فتح الترقيات" },
+                10: { target: "ess", labelEn: "Open HR Case Handover", labelAr: "فتح مكتب الموارد" },
+              };
+              const info = targetMap[selectedStage.id];
+              return (
+                <button type="button" onClick={() => jump(info.target)} className="btn-primary !py-1.5 w-full justify-center text-xs">
                   {L(info.labelEn, info.labelAr)}
                 </button>
-              </div>
-            );
-          })()}
-
-          {/* Before vs after effort */}
-          <div className="rounded-xl border border-slate-200 p-3 space-y-2.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold text-slate-700 flex items-center gap-1.5"><Timer size={13} className="text-brand-500" /> {L("Effort per request", "الجهد لكل طلب")}</span>
-              <span className="font-bold text-emerald-700">−{selCut}%</span>
-            </div>
-            {[
-              { label: L("Manual today", "يدوي حالياً"), v: sel.minsManual, color: CHART.context },
-              { label: L("With AI automation", "مع الأتمتة"), v: sel.minsAuto, color: CHART.red },
-            ].map((r) => (
-              <div key={r.label}>
-                <div className="flex justify-between text-[11px] text-slate-500 mb-1">
-                  <span>{r.label}</span>
-                  <b className="text-slate-800 tabular-nums">{fmtMin(r.v)}</b>
-                </div>
-                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${Math.max(2, (r.v / sel.minsManual) * 100)}%`, background: r.color, transition: "width 1s cubic-bezier(.2,.8,.2,1)" }} />
-                </div>
-              </div>
-            ))}
+              );
+            })()}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-brand-50 border border-brand-100 p-3">
               <div className="text-[11px] text-brand-800 flex items-center gap-1"><Clock size={12} /> {L("Hours saved / year", "ساعات موفرة سنوياً")}</div>
-              <div className="text-[22px] font-bold tracking-tight text-brand-700 leading-tight mt-0.5"><CountUp key={selectedStage.id} value={selHours.saved} /></div>
+              <div className="text-[22px] font-bold tracking-tight text-brand-700 leading-tight mt-0.5 tabular-nums"><CountUp key={selectedStage.id} value={selHours.saved} /></div>
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
               <div className="text-[11px] text-slate-500 flex items-center gap-1"><Zap size={12} /> {L("Requests / year", "الطلبات سنوياً")}</div>
-              <div className="text-[22px] font-bold tracking-tight text-navy leading-tight mt-0.5"><CountUp key={selectedStage.id} value={sel.annualTx} /></div>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50">
-              <span className="text-slate-600">{L("Annual transaction volume", "حجم المعاملات السنوي")}</span>
-              <span className="font-bold text-slate-800">{selectedStage.volume}</span>
-            </div>
-            <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50">
-              <span className="text-slate-600">{L("Current manual effort", "الجهد اليدوي الحالي")}</span>
-              <span className="font-bold text-rose-600">{selectedStage.manualEffort}</span>
-            </div>
-            <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50">
-              <span className="text-slate-600">{L("Oracle EBS API readiness", "جاهزية واجهات Oracle")}</span>
-              <span className="font-bold text-emerald-700">{selectedStage.ebsApiReadiness}</span>
+              <div className="text-[22px] font-bold tracking-tight text-navy leading-tight mt-0.5 tabular-nums"><CountUp key={selectedStage.id} value={sel.annualTx} /></div>
             </div>
           </div>
 
@@ -672,8 +974,8 @@ export default function Lifecycle() {
             <ShieldCheck size={15} className="text-brand-500 shrink-0 mt-0.5" />
             <span>
               {L(
-                "All 10 stages operate via API Gateway & Oracle Integration Cloud (OIC) with zero core database schema modification, fully compliant with Oman PDPL data sovereignty rules.",
-                "كافة المراحل العشر تعمل عبر بوابة الواجهات و OIC بدون أي تعديل في قاعدة بيانات Oracle الأساسية، ومتوافقة تماماً مع قانون حماية البيانات العُماني."
+                `${jobs.length} active roles · ${applications.length} candidates · ${interviews.length} interviews synced via Oracle ISG with zero core DB edits.`,
+                `${jobs.length} وظائف نشطة · ${applications.length} مرشحاً · ${interviews.length} مقابلات متزامنة عبر Oracle ISG دون تعديل قاعدة البيانات.`
               )}
             </span>
           </div>
