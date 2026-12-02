@@ -5,7 +5,13 @@ import { ArrowLeft } from "lucide-react";
 import { StoreProvider } from "@/lib/store";
 import LiveInterviewRoom from "@/components/LiveInterviewRoom";
 
-export default function InterviewPage({ params }: { params: { token: string } }) {
+export default function InterviewPage({
+  params,
+  searchParams,
+}: {
+  params: { token: string };
+  searchParams?: { name?: string; role?: string; email?: string };
+}) {
   return (
     <StoreProvider>
       <div className="min-h-screen bg-[rgb(var(--canvas))] p-4 sm:p-8 space-y-4">
@@ -15,7 +21,12 @@ export default function InterviewPage({ params }: { params: { token: string } })
             <ArrowLeft size={14} /> Back to NEDC Portal
           </Link>
         </div>
-        <LiveInterviewRoom token={params.token} />
+        <LiveInterviewRoom
+          token={params.token}
+          inviteName={searchParams?.name}
+          inviteRole={searchParams?.role}
+          inviteEmail={searchParams?.email}
+        />
       </div>
     </StoreProvider>
   );

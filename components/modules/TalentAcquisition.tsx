@@ -365,7 +365,7 @@ export default function TalentAcquisition() {
                       <Radio size={14} /> {L("Launch NAMA Live AI Interview", "إطلاق مقابلة نماء المباشرة")}
                     </button>
                     <a
-                      href={`/interview/${selectedApp.interviewToken}`}
+                      href={`/interview/${encodeURIComponent(selectedApp.interviewToken)}?name=${encodeURIComponent(selectedApp.fullName)}&role=${encodeURIComponent(selectedApp.jobTitle)}&email=${encodeURIComponent(selectedApp.email)}`}
                       target="_blank"
                       rel="noreferrer"
                       className="btn-ghost text-xs"

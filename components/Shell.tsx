@@ -127,7 +127,7 @@ function App() {
           </div>
         </main>
       </div>
-      {s.settingsOpen && <SettingsModal />}
+      {false && s.settingsOpen && <span />}
     </div>
   );
 }
@@ -271,8 +271,6 @@ function Header({ onMenu }: { onMenu: () => void }) {
         <div className="text-[15px] sm:text-[16px] font-semibold text-navy truncate tracking-tight sm:mt-1">{L(current.en, current.ar)}</div>
       </div>
 
-      <button onClick={() => s.setSettingsOpen(true)} className="icon-btn" title="AI engine"><Settings size={18} /></button>
-
       <button onClick={() => s.setLang(lang === "en" ? "ar" : "en")} className="btn-ghost !px-2.5 !py-2 !h-9">
         <Languages size={15} /> <span className={lang === "en" ? "font-arabic" : ""}>{lang === "en" ? "عربي" : "EN"}</span>
       </button>
@@ -343,73 +341,5 @@ function Header({ onMenu }: { onMenu: () => void }) {
         )}
       </div>
     </header>
-  );
-}
-
-function SettingsModal() {
-  const s = useStore();
-  const { L } = s;
-  const [key, setKey] = useState(s.settings.apiKey);
-  const [geminiKey, setGeminiKey] = useState(s.settings.geminiApiKey || "");
-  const [demo, setDemo] = useState(s.settings.forceDemo);
-  const [model, setModel] = useState(s.settings.model);
-  useEffect(() => {
-    setKey(s.settings.apiKey);
-    setGeminiKey(s.settings.geminiApiKey || "");
-    setDemo(s.settings.forceDemo);
-    setModel(s.settings.model);
-  }, [s.settings]);
-  return (
-    <div className="modal-backdrop" onClick={() => s.setSettingsOpen(false)}>
-      <div className="modal w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 px-6 pt-6 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center"><Settings size={19} /></span>
-            <div>
-              <div className="text-[16px] font-semibold text-navy">{L("NAMA AI Settings", "إعدادات محرك NAMA AI")}</div>
-              <div className="text-[12px] text-slate-500 flex items-center gap-1"><Sparkles size={12} /> NAMA AI Engine</div>
-            </div>
-          </div>
-          <button onClick={() => s.setSettingsOpen(false)} className="icon-btn -me-2 -mt-1"><X size={18} /></button>
-        </div>
-        <div className="px-6 pb-6 space-y-4">
-          <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-[13px] text-slate-600 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span>{L("Server AI Key", "مفتاح الخادم")}</span>
-              <span className={`chip ${s.groqServer ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" : "bg-amber-50 text-amber-700 ring-1 ring-amber-200"}`}>{s.groqServer ? L("configured", "مُعد") : L("not configured", "غير مُعد")}</span>
-            </div>
-            <div className="text-[12px] text-slate-500 leading-relaxed">{L("If no key is configured, the deterministic intent engine handles requests seamlessly.", "عند عدم توفر المفتاح يعمل محرك النوايا الحتمي بسلاسة.")}</div>
-          </div>
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-[12px] font-semibold text-slate-700">{L("AI API Key", "مفتاح واجهة الذكاء الاصطناعي")}</label>
-              {s.settings.apiKey && <span className="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">{L("Saved in browser", "محفوظ في المتصفح")}</span>}
-            </div>
-            <input value={key} onChange={(e) => setKey(e.target.value)} type="password" placeholder="sk-..." className="mt-1.5 w-full border px-3 py-2.5 text-sm mono" />
-          </div>
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-[12px] font-semibold text-slate-700">{L("NAMA Voice AI Key (Live Interviews)", "مفتاح NAMA الصوتي (للمقابلات المباشرة)")}</label>
-              {(s.settings.geminiApiKey || s.geminiServer) && <span className="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">{s.geminiServer ? L("Server Configured", "مُعد بالخادم") : L("Saved in browser", "محفوظ في المتصفح")}</span>}
-            </div>
-            <input value={geminiKey} onChange={(e) => setGeminiKey(e.target.value)} type="password" placeholder="AI..." className="mt-1.5 w-full border px-3 py-2.5 text-sm mono" />
-          </div>
-          <div>
-            <label className="text-[12px] font-semibold text-slate-700 block">{L("Model Profile", "نمط المحرك")}</label>
-            <select value={model} onChange={(e) => setModel(e.target.value)} className="mt-1.5 w-full border px-3 py-2.5 text-sm">
-              <option value="llama-3.3-70b-versatile">NAMA AI Pro (Default)</option>
-              <option value="llama-3.1-8b-instant">NAMA AI Fast</option>
-            </select>
-          </div>
-          <label className="flex items-center gap-2.5 text-[13px] text-slate-700 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-            <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} /> {L("Use Local Deterministic Engine (no external LLM calls)", "استخدام المحرك المحلي الحتمي")}
-          </label>
-        </div>
-        <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60 rounded-b-2xl">
-          <button className="btn-ghost" onClick={() => { setKey(""); setGeminiKey(""); }}>{L("Clear keys", "مسح المفاتيح")}</button>
-          <button className="btn-primary" onClick={() => { s.setSettings({ apiKey: key.trim(), geminiApiKey: geminiKey.trim(), forceDemo: demo, model }); s.setSettingsOpen(false); }}>{L("Save", "حفظ")}</button>
-        </div>
-      </div>
-    </div>
   );
 }

@@ -2,6 +2,9 @@
 import React, { useMemo, useState } from "react";
 import {
   Check,
+  Clipboard,
+  ExternalLink,
+  Link2,
   MessageSquareText,
   Radio,
   Search,
@@ -42,11 +45,12 @@ const CRITERION_LABELS: Record<string, { en: string; ar: string }> = {
 };
 
 export default function InterviewIntelligence() {
-  const { L, interviews, applications, decideInterview } = useStore();
+  const { L, interviews, applications, jobs, applyToJob, decideInterview } = useStore();
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>(interviews[0]?.id || "");
   const [decisionModal, setDecisionModal] = useState<"Shortlisted" | "Rejected" | null>(null);
   const [liveToken, setLiveToken] = useState<string | null>(null);
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -86,6 +90,12 @@ export default function InterviewIntelligence() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            onClick={() => setLinkModalOpen(true)}
+            className="btn-ghost text-xs bg-white/10 text-white border-white/20 hover:bg-white/20"
+          >
+            <Link2 size={14} /> {L("Create Interview Link", "إنشاء رابط مقابلة")}
+          </button>
           {applications[0] && (
             <button
               onClick={() => setLiveToken(applications[0].interviewToken)}
@@ -338,7 +348,7 @@ export default function InterviewIntelligence() {
         </div>
       )}
 
-      {/* Inline Gemini Live Interview Room */}
+      {/* Inline NAMA Live AI Interview Room */}
       {liveToken && (
         <div className="modal-backdrop p-4" onClick={() => setLiveToken(null)}>
           <div className="w-full max-w-4xl" onClick={(e) => e.stopPropagation()}>
@@ -346,6 +356,174 @@ export default function InterviewIntelligence() {
           </div>
         </div>
       )}
+
+      {/* Create Interview Link Modal */}
+      {linkModalOpen && (
+        <CreateInterviewLinkModal
+          L={L}
+          jobs={jobs}
+          applications={applications}
+          onCreateCandidate={(payload) => applyToJob(payload)}
+          onClose={() => setLinkModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function CreateInterviewLinkModal({
+  L,
+  jobs,
+  applications,
+  onCreateCandidate,
+  onClose,
+}: {
+  L: (en: string, ar: string) => string;
+  jobs: any[];
+  applications: any[];
+  onCreateCandidate: (p: any) => any;
+  onClose: () => void;
+}) {
+  const [mode, setMode] = useState<"existing" | "new">("new");
+  const [selectedAppId, setSelectedAppId] = useState(applications[0]?.id || "");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [jobId, setJobId] = useState(jobs[0]?.id || "");
+  const [generatedUrl, setGeneratedUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+
+  const handleGenerate = (e: React.FormEvent) => {
+    e.preventDefault();
+    let token = "";
+    let name = "";
+    let role = "";
+    let mail = "";
+
+    if (mode === "existing") {
+      const app = applications.find((a) => a.id === selectedAppId);
+      if (!app) return;
+      token = app.interviewToken;
+      name = app.fullName;
+      role = app.jobTitle;
+      mail = app.email;
+    } else {
+      const job = jobs.find((j) => j.id === jobId) || jobs[0];
+      const created = onCreateCandidate({
+        jobId: job.id,
+        fullName: fullName.trim(),
+        email: email.trim() || "candidate@example.om",
+        phone: "+968 9000 0000",
+        location: "Muscat, Oman",
+        experienceYears: job.experienceMin || 3,
+        skills: job.requiredSkills || [],
+        summary: `Invited directly for ${job.title} interview.`,
+        source: "Direct Interview Invite",
+      });
+      if (!created) return;
+      token = created.interviewToken;
+      name = created.fullName;
+      role = created.jobTitle;
+      mail = created.email;
+    }
+
+    const url = `${origin}/interview/${encodeURIComponent(token)}?name=${encodeURIComponent(name)}&role=${encodeURIComponent(role)}&email=${encodeURIComponent(mail)}`;
+    setGeneratedUrl(url);
+  };
+
+  const copyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b pb-3">
+          <div>
+            <div className="text-[11px] font-bold uppercase text-brand-600">{L("Candidate Invitation", "دعوة مرشح للمقابلة")}</div>
+            <h3 className="text-base font-bold text-navy">{L("Create Personalized Interview Link", "إنشاء رابط مقابلة مخصص")}</h3>
+          </div>
+          <button onClick={onClose} className="icon-btn"><X size={18} /></button>
+        </div>
+
+        <div className="flex gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => { setMode("new"); setGeneratedUrl(""); }}
+            className={`px-3 py-1.5 rounded-lg font-semibold border ${mode === "new" ? "bg-navy text-white border-navy" : "bg-slate-50 text-slate-600 border-slate-200"}`}
+          >
+            {L("New Candidate", "مرشح جديد")}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setMode("existing"); setGeneratedUrl(""); }}
+            className={`px-3 py-1.5 rounded-lg font-semibold border ${mode === "existing" ? "bg-navy text-white border-navy" : "bg-slate-50 text-slate-600 border-slate-200"}`}
+          >
+            {L("Existing Candidate", "مرشح حالي")}
+          </button>
+        </div>
+
+        <form onSubmit={handleGenerate} className="space-y-3 text-xs">
+          {mode === "existing" ? (
+            <div>
+              <label className="font-semibold text-slate-700 block mb-1">{L("Select Candidate", "اختر المرشح")}</label>
+              <select value={selectedAppId} onChange={(e) => setSelectedAppId(e.target.value)} className="w-full border rounded-lg px-3 py-2">
+                {applications.map((a) => (
+                  <option key={a.id} value={a.id}>{a.fullName} — {a.jobTitle}</option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">{L("Candidate Full Name *", "اسم المرشح الكامل *")}</label>
+                <input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Eng. Ahmed Al-Balushi" className="w-full border rounded-lg px-3 py-2" />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">{L("Candidate Email *", "البريد الإلكتروني *")}</label>
+                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ahmed@example.om" className="w-full border rounded-lg px-3 py-2" />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">{L("Job Role *", "الوظيفة *")}</label>
+                <select value={jobId} onChange={(e) => setJobId(e.target.value)} className="w-full border rounded-lg px-3 py-2">
+                  {jobs.map((j) => (
+                    <option key={j.id} value={j.id}>{j.title} ({j.department})</option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+
+          <div className="flex justify-end pt-1">
+            <button type="submit" className="btn-primary text-xs">
+              <Link2 size={14} /> {L("Generate Interview Link", "توليد رابط المقابلة")}
+            </button>
+          </div>
+        </form>
+
+        {generatedUrl && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5 text-xs">
+            <div className="font-bold text-emerald-900">
+              {L("Personalized Interview Link Ready:", "رابط المقابلة المخصص جاهز:")}
+            </div>
+            <input readOnly value={generatedUrl} onFocus={(e) => e.target.select()} className="w-full bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 mono text-[11px]" />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={copyUrl} className="btn-ghost text-xs bg-white">
+                {copied ? <Check size={13} /> : <Clipboard size={13} />}
+                {copied ? L("Copied!", "تم النسخ") : L("Copy Link", "نسخ الرابط")}
+              </button>
+              <a href={generatedUrl} target="_blank" rel="noreferrer" className="btn-primary text-xs">
+                <ExternalLink size={13} /> {L("Open Interview", "فتح المقابلة")}
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
