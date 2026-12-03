@@ -339,7 +339,7 @@ export default function TalentAcquisition() {
           <div className="lg:col-span-7 panel p-5 space-y-4">
             {!selectedApp ? (
               <div className="p-10 text-center text-xs text-slate-400">
-                {L("Select a candidate to inspect ATS matching and launch Gemini Live interviews.", "اختر مرشحاً لعرض مطابقة المهارات وإطلاق مقابلة Gemini.")}
+                {L("Select a candidate to inspect ATS matching and open NAMA Live AI interviews.", "اختر مرشحاً لعرض مطابقة المهارات وفتح مقابلة NAMA Live.")}
               </div>
             ) : (
               <>

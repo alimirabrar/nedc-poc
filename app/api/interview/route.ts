@@ -8,40 +8,6 @@ export const maxDuration = 30;
 const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const FALLBACK_GEMINI_MODEL = "gemini-2.0-flash";
 
-async function callGroq(prompt: string): Promise<string> {
-  const groqKey = (process.env.GROQ_API_KEY || "").trim();
-  if (!groqKey) throw new Error("Missing GROQ_API_KEY");
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${groqKey}`,
-    },
-    body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",
-      temperature: 0.25,
-      max_tokens: 1100,
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are NAMA Live AI, an objective senior technical & HR interview evaluator for Nama Electricity Distribution Company (NEDC), Oman. Return ONLY valid JSON.",
-        },
-        { role: "user", content: prompt },
-      ],
-    }),
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) {
-    throw new Error(`Scoring engine HTTP ${res.status}`);
-  }
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (!content) throw new Error("Empty evaluation response");
-  return content;
-}
-
 async function callGemini(apiKey: string, prompt: string): Promise<{ text: string; model: string }> {
   const models = Array.from(new Set([PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL]));
   let lastErr = "Gemini call failed";
@@ -141,7 +107,7 @@ Return STRICT JSON:
             // Verify Arabic script if lang === "ar"
             const hasArabic = /[\u0600-\u06FF]/.test(parsed.questions[0]?.prompt || "");
             if (lang !== "ar" || hasArabic) {
-              return NextResponse.json({ mode: "live", model, isDeveloper, ...parsed });
+              return NextResponse.json({ mode: "live", isDeveloper, ...parsed });
             }
           }
         } catch {
@@ -240,17 +206,6 @@ Return STRICT JSON:
   "spokenReply": "<1-2 concise natural spoken sentences acknowledging their answer${nextQuestion ? " and asking the next question" : " and concluding the interview"}>"
 }`;
 
-      if (process.env.GROQ_API_KEY) {
-        try {
-          const text = await callGroq(prompt);
-          const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
-          if (parsed && typeof parsed.score === "number") {
-            return NextResponse.json({ mode: "live", ...parsed });
-          }
-        } catch {
-          // Try Gemini backup if available
-        }
-      }
       if (apiKey) {
         try {
           const { text } = await callGemini(apiKey, prompt);
@@ -259,12 +214,12 @@ Return STRICT JSON:
             return NextResponse.json({ mode: "live", ...parsed });
           }
         } catch {
-          // Return explicit service error instead of fake fallback
+          // Return explicit white-labeled error
         }
       }
 
       return NextResponse.json(
-        { error: "NAMA Live AI evaluation engine is unavailable. Ensure GROQ_API_KEY is configured." },
+        { error: "NAMA Live AI evaluation engine is temporarily unavailable. Please try again." },
         { status: 503 }
       );
     }
@@ -302,17 +257,6 @@ Return STRICT JSON:
   "improvements": ["<specific gap or follow-up area 1>", "<specific gap or follow-up area 2>"]
 }`;
 
-      if (process.env.GROQ_API_KEY) {
-        try {
-          const text = await callGroq(prompt);
-          const parsed = parseJsonSafe<any>(text);
-          if (parsed && typeof parsed.overallScore === "number") {
-            return NextResponse.json({ mode: "live", ...parsed });
-          }
-        } catch {
-          // Try Gemini backup if available
-        }
-      }
       if (apiKey) {
         try {
           const { text } = await callGemini(apiKey, prompt);
@@ -321,12 +265,12 @@ Return STRICT JSON:
             return NextResponse.json({ mode: "live", ...parsed });
           }
         } catch {
-          // Return explicit service error instead of fake fallback
+          // Return explicit white-labeled error
         }
       }
 
       return NextResponse.json(
-        { error: "NAMA Live AI final scoring engine is unavailable. Ensure GROQ_API_KEY is configured." },
+        { error: "NAMA Live AI final scoring engine is temporarily unavailable. Please try again." },
         { status: 503 }
       );
     }
