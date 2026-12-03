@@ -203,75 +203,89 @@ Return STRICT JSON:
       const combinedAnswer = code ? `${answer}\n\n[Submitted Code]:\n${code}` : answer;
       const nextQuestion = body?.nextQuestion ? String(body.nextQuestion) : null;
 
-      if (combinedAnswer.length > 2) {
-        const langRule =
-          lang === "ar"
-            ? "Respond strictly in Arabic script (العربية) for spokenReply and feedback."
-            : "Respond in clear English for spokenReply and feedback.";
-        const prompt = `You are NAMA Live AI evaluating a candidate for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering"}) at Nama Electricity Distribution Company.
+      if (!combinedAnswer) {
+        return NextResponse.json({
+          mode: "live",
+          score: 0,
+          feedback: lang === "ar" ? "لم يقدم المرشح أي إجابة." : "No answer was provided by the candidate.",
+          spokenReply: nextQuestion
+            ? lang === "ar"
+              ? `لم أستلم إجابة. لننتقل إلى السؤال التالي: ${nextQuestion}`
+              : `I didn't receive an answer. Let's move to the next question: ${nextQuestion}`
+            : lang === "ar"
+            ? "شكراً لك. انتهت المقابلة."
+            : "Thank you. That concludes the interview.",
+        });
+      }
+
+      const langRule =
+        lang === "ar"
+          ? "Respond strictly in Arabic script (العربية) for spokenReply and feedback."
+          : "Respond in clear English for spokenReply and feedback.";
+      const prompt = `You are NAMA Live AI, a strict technical and HR evaluator for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering"}) at Nama Electricity Distribution Company (NEDC), Oman.
 ${langRule}
 Question asked: "${question}"
 Candidate's answer: "${combinedAnswer}"
-${nextQuestion ? `Next question to transition into naturally: "${nextQuestion}"` : "This was the final question. Thank the candidate warmly."}
-Score strictly and fairly (15-98): if the answer is vague, off-topic, or one-line without substance, give a low score (20-45); if solid with real technical/operational detail, give 75-95.
+${nextQuestion ? `Next question to transition into naturally: "${nextQuestion}"` : "This was the final question. Thank the candidate professionally."}
+SCORING RULES (0 to 100):
+- 0-10: Candidate said "idk", "I don't know", "skip", gibberish, profanity, or gave no meaningful answer.
+- 11-39: Very vague, off-topic, or one-line answer with no technical/operational substance.
+- 40-69: Partially relevant answer but missing concrete examples, metrics, or depth.
+- 70-84: Solid, relevant answer with clear experience.
+- 85-98: Exceptional, detailed answer with exact engineering/operational specifics.
 Return STRICT JSON:
 {
-  "score": <integer 15..98>,
-  "feedback": "<concise 1-sentence evaluation note for the HR scorecard>",
+  "score": <integer 0..100>,
+  "feedback": "<specific 1-2 sentence evaluation referencing what the candidate actually said and why they earned this score>",
   "spokenReply": "<1-2 concise natural spoken sentences acknowledging their answer${nextQuestion ? " and asking the next question" : " and concluding the interview"}>"
 }`;
-        if (process.env.GROQ_API_KEY) {
-          try {
-            const text = await callGroq(prompt);
-            const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
-            if (parsed && typeof parsed.score === "number") {
-              return NextResponse.json({ mode: "live", ...parsed });
-            }
-          } catch {
-            // Fall through to Gemini / deterministic
+
+      if (process.env.GROQ_API_KEY) {
+        try {
+          const text = await callGroq(prompt);
+          const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
+          if (parsed && typeof parsed.score === "number") {
+            return NextResponse.json({ mode: "live", ...parsed });
           }
+        } catch {
+          // Try Gemini backup if available
         }
-        if (apiKey) {
-          try {
-            const { text } = await callGemini(apiKey, prompt);
-            const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
-            if (parsed && typeof parsed.score === "number") {
-              return NextResponse.json({ mode: "live", ...parsed });
-            }
-          } catch {
-            // Fall through
+      }
+      if (apiKey) {
+        try {
+          const { text } = await callGemini(apiKey, prompt);
+          const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
+          if (parsed && typeof parsed.score === "number") {
+            return NextResponse.json({ mode: "live", ...parsed });
           }
+        } catch {
+          // Return explicit service error instead of fake fallback
         }
       }
 
-      const words = answer.split(/\s+/).filter(Boolean).length;
-      const skillHits = requiredSkills.filter((s) => answer.toLowerCase().includes(s.toLowerCase().split(" ")[0])).length;
-      const score = Math.min(95, Math.max(55, 62 + Math.min(20, Math.round(words * 0.6)) + skillHits * 5));
-      const feedback =
-        words >= 18
-          ? "Clear, structured response with concrete operational detail."
-          : "Concise response; could include more specific metrics or examples.";
-      const spokenReply = nextQuestion
-        ? lang === "ar"
-          ? `شكراً على إجابتك. لننتقل للسؤال التالي: ${nextQuestion}`
-          : `Thank you for sharing that. Moving to the next question: ${nextQuestion}`
-        : lang === "ar"
-        ? "شكراً جزيلاً لك. لقد أنهينا جميع الأسئلة، ويمكنك الآن إنهاء المقابلة لإصدار التقرير."
-        : "Thank you very much. That completes all interview questions — you can now submit to generate your evaluation report.";
-
-      return NextResponse.json({ mode: "structured", score, feedback, spokenReply });
+      return NextResponse.json(
+        { error: "NAMA Live AI evaluation engine is unavailable. Ensure GROQ_API_KEY is configured." },
+        { status: 503 }
+      );
     }
 
     if (action === "complete") {
       const turns: InterviewTurn[] = Array.isArray(body?.transcript) ? body.transcript : [];
-      if (turns.length > 0) {
-        const langInstr =
-          lang === "ar"
-            ? "Write summary, strengths, and improvements strictly in Arabic (العربية)."
-            : "Write summary, strengths, and improvements in clear executive English.";
-        const prompt = `Judge this complete interview transcript objectively for ${candidateName} applying for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering, Safety"}) at Nama Electricity Distribution Company (NEDC), Oman.
+      if (turns.length === 0) {
+        return NextResponse.json({ error: "No interview transcript provided for evaluation." }, { status: 400 });
+      }
+
+      const langInstr =
+        lang === "ar"
+          ? "Write summary, strengths, and improvements strictly in Arabic (العربية)."
+          : "Write summary, strengths, and improvements in clear executive English.";
+      const prompt = `Judge this complete interview transcript objectively and strictly for ${candidateName} applying for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering, Safety"}) at Nama Electricity Distribution Company (NEDC), Oman.
 ${langInstr}
-Evaluate ONLY what the candidate actually said in the transcript. If answers were very short, vague, or lacked technical depth, score low (25-55) and choose "insufficient_evidence". If answers showed strong concrete experience and technical depth, score 75-96.
+CRITICAL SCORING RULES:
+- Evaluate ONLY what the candidate actually said in the transcript.
+- If the candidate answered "idk", "I don't know", gibberish, or gave non-answers, score 0-15 overall and 0-15 on criteria, set recommendation to "insufficient_evidence", list "None demonstrated" or specific lack of answers, and clearly explain why in the summary.
+- If answers were weak/vague, score 20-50 and set "insufficient_evidence" or "review_further".
+- Only score 75+ when the candidate demonstrated real, concrete technical/operational knowledge.
 Transcript: ${JSON.stringify(turns)}
 Return STRICT JSON:
 {
@@ -283,54 +297,38 @@ Return STRICT JSON:
     "job_requirements_alignment": <0-100>,
     "problem_solving": <0-100>
   },
-  "summary": "<3-4 sentence detailed evaluation referencing specific answers and evidence from the transcript>",
-  "strengths": ["<specific strength 1>", "<specific strength 2>"],
+  "summary": "<3-4 sentence detailed evaluation reasoning citing specific answers and evidence from the transcript>",
+  "strengths": ["<specific strength or 'No technical strengths demonstrated'>"],
   "improvements": ["<specific gap or follow-up area 1>", "<specific gap or follow-up area 2>"]
 }`;
-        if (process.env.GROQ_API_KEY) {
-          try {
-            const text = await callGroq(prompt);
-            const parsed = parseJsonSafe<any>(text);
-            if (parsed && typeof parsed.overallScore === "number") {
-              return NextResponse.json({ mode: "live", ...parsed });
-            }
-          } catch {
-            // Fall through to Gemini / deterministic
+
+      if (process.env.GROQ_API_KEY) {
+        try {
+          const text = await callGroq(prompt);
+          const parsed = parseJsonSafe<any>(text);
+          if (parsed && typeof parsed.overallScore === "number") {
+            return NextResponse.json({ mode: "live", ...parsed });
           }
+        } catch {
+          // Try Gemini backup if available
         }
-        if (apiKey) {
-          try {
-            const { text } = await callGemini(apiKey, prompt);
-            const parsed = parseJsonSafe<any>(text);
-            if (parsed && typeof parsed.overallScore === "number") {
-              return NextResponse.json({ mode: "live", ...parsed });
-            }
-          } catch {
-            // Fall through
+      }
+      if (apiKey) {
+        try {
+          const { text } = await callGemini(apiKey, prompt);
+          const parsed = parseJsonSafe<any>(text);
+          if (parsed && typeof parsed.overallScore === "number") {
+            return NextResponse.json({ mode: "live", ...parsed });
           }
+        } catch {
+          // Return explicit service error instead of fake fallback
         }
       }
 
-      const avg = turns.length
-        ? Math.round(turns.reduce((a, t) => a + (t.score || 70), 0) / turns.length)
-        : 75;
-      const recommendation: RecommendationKey =
-        avg >= 82 ? "advance_to_human_review" : avg >= 65 ? "review_further" : "insufficient_evidence";
-      const byCat = (cat: string) =>
-        turns.find((t) => t.category === cat)?.score ?? avg;
-
-      return NextResponse.json({
-        mode: "structured",
-        overallScore: avg,
-        recommendation,
-        criteria: {
-          experience_evidence: byCat("experience"),
-          technical_depth: byCat("technical"),
-          job_requirements_alignment: byCat("role"),
-          problem_solving: byCat("problem_solving"),
-        },
-        summary: `${candidateName} completed the structured NAMA Live AI interview for ${jobTitle} with an overall score of ${avg}/100. Scores are advisory only and await human HR/hiring-manager review.`,
-      });
+      return NextResponse.json(
+        { error: "NAMA Live AI final scoring engine is unavailable. Ensure GROQ_API_KEY is configured." },
+        { status: 503 }
+      );
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });

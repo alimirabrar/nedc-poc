@@ -349,6 +349,7 @@ export default function LiveInterviewRoom({
         }),
       });
       const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to evaluate interview");
       const rec: InterviewRecord = {
         id: `INT-${Date.now().toString(36).toUpperCase()}`,
         token,
@@ -359,15 +360,15 @@ export default function LiveInterviewRoom({
         jobTitle: displayRole,
         status: "Completed",
         provider: "NAMA Live AI",
-        overallScore: data.overallScore || 80,
-        recommendation: data.recommendation || "review_further",
+        overallScore: data.overallScore ?? 0,
+        recommendation: data.recommendation || "insufficient_evidence",
         criteria: data.criteria || {
-          experience_evidence: 80,
-          technical_depth: 80,
-          job_requirements_alignment: 80,
-          problem_solving: 80,
+          experience_evidence: 0,
+          technical_depth: 0,
+          job_requirements_alignment: 0,
+          problem_solving: 0,
         },
-        summary: data.summary || "Completed live structured interview.",
+        summary: data.summary || "",
         strengths: Array.isArray(data.strengths) ? data.strengths : undefined,
         improvements: Array.isArray(data.improvements) ? data.improvements : undefined,
         transcript: finalTurns,

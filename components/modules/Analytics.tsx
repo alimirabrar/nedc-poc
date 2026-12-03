@@ -230,20 +230,12 @@ export default function Analytics() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {item.status === "NEW" ? (
-                      <>
-                        <button
-                          onClick={() => setUnresolvedStatus(item.id, "PATCHED")}
-                          className="btn-ghost text-xs !py-1 text-brand-700 bg-brand-50 border border-brand-200"
-                        >
-                          {L("Patch Knowledge Base", "تحديث وتغذية القاعدة")}
-                        </button>
-                        <button
-                          onClick={() => setUnresolvedStatus(item.id, "ESCALATED")}
-                          className="btn-primary text-xs !py-1"
-                        >
-                          {L("Escalate", "تصعيد")}
-                        </button>
-                      </>
+                      <button
+                        onClick={() => setUnresolvedStatus(item.id, "ESCALATED")}
+                        className="btn-primary text-xs !py-1"
+                      >
+                        {L("Escalate", "تصعيد")}
+                      </button>
                     ) : (
                       <span className="chip bg-emerald-100 text-emerald-800 font-semibold">
                         {item.status}

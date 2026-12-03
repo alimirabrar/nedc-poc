@@ -534,17 +534,6 @@ export default function Lifecycle() {
                 placeholder={ar ? currentScenario.promptAr : currentScenario.promptEn}
                 className="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
               />
-              <button
-                type="button"
-                onClick={() => runWorkflow("run")}
-                disabled={simulating}
-                className="btn-primary text-xs shrink-0 justify-center disabled:opacity-60"
-              >
-                {simulating ? <Zap size={14} className="animate-spin" /> : <Play size={14} />}
-                {simulating
-                  ? `${phaseLabel || L("Running...", "جاري التنفيذ...")}`
-                  : L("Run Workflow with Nama AI", "تشغيل المسار عبر نماء الذكي")}
-              </button>
             </div>
           </div>
 
