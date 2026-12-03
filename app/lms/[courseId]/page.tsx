@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft, Award, BookOpen, CheckCircle2, ChevronRight, Circle, Clock,
-  GraduationCap, HelpCircle, Languages, Printer, ShieldCheck, Sparkles, X,
+  GraduationCap, HelpCircle, Languages, Printer, ShieldCheck, Activity, X,
 } from "lucide-react";
 import { StoreProvider, useStore } from "@/lib/store";
 import { COURSES, LMS_CURRICULUM, type LMSLesson } from "@/lib/lms-data";
@@ -214,7 +214,7 @@ function LmsWorkspace() {
 
               <div className="rounded-2xl border border-brand-200 bg-brand-50/40 p-4 space-y-2">
                 <div className="text-xs font-bold text-brand-800 flex items-center gap-1.5">
-                  <Sparkles size={14} className="text-brand-600" /> {L("NEDC Field Application", "التطبيق الميداني في نماء")}
+                  <Activity size={14} className="text-brand-600" /> {L("NEDC Field Application", "التطبيق الميداني في نماء")}
                 </div>
                 <p className="text-xs text-slate-700 leading-relaxed">
                   {ar ? current.scenarioAr : current.scenarioEn}

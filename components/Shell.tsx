@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Bell, Bot, Briefcase, Cable, ChevronDown, ChevronRight, GraduationCap, KeyRound, LineChart, LogOut, Settings, ShieldCheck, Workflow, X, ClipboardCheck, Languages, Server, Menu, PanelLeftClose, PanelLeftOpen, Check, Sparkles, BellOff, Radio } from "lucide-react";
+import { Bell, Bot, Briefcase, Cable, ChevronDown, ChevronRight, GraduationCap, KeyRound, LineChart, LogOut, ShieldCheck, Workflow, X, ClipboardCheck, Languages, Server, Menu, PanelLeftClose, PanelLeftOpen, Check, BellOff, Radio } from "lucide-react";
 import { StoreProvider, useStore, ModuleId } from "@/lib/store";
 import { canAccessModule } from "@/lib/auth";
 import type { Role } from "@/lib/types";
@@ -103,7 +103,7 @@ function App() {
           onMouseLeave={onRailLeave}
           onFocus={(e) => { if ((e.target as HTMLElement).matches(":focus-visible")) setFocused(true); }}
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}
-          className={`absolute inset-y-0 start-0 overflow-hidden bg-white transition-[width,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${railOpen ? "w-[var(--sidebar-w)]" : RAIL_W} ${railOpen && !pinned ? "shadow-[12px_0_40px_-12px_rgba(30,31,28,.28)]" : ""}`}
+          className={`absolute inset-y-0 start-0 overflow-hidden bg-white border-e border-slate-200 transition-[width] duration-150 ${railOpen ? "w-[var(--sidebar-w)]" : RAIL_W} ${railOpen && !pinned ? "shadow-lift" : ""}`}
         >
           <div className="h-full w-[var(--sidebar-w)]">
             <Sidebar expanded={railOpen} pinned={pinned} onTogglePin={togglePin} />
@@ -190,17 +190,17 @@ function Sidebar({ expanded, pinned, onTogglePin, onClose }: { expanded: boolean
                     title={expanded ? n.sub : `${L(n.en, n.ar)} · ${n.sub}`}
                     aria-label={L(n.en, n.ar)}
                     aria-current={active ? "page" : undefined}
-                    className={`group relative ${fit} h-9 ps-3 pe-2 text-start rounded-lg flex items-center gap-3 overflow-hidden transition-[background-color,color,box-shadow] duration-200 ${
+                    className={`group relative ${fit} h-9 ps-3 pe-2 text-start rounded-md flex items-center gap-3 overflow-hidden transition-colors duration-150 ${
                       active
-                        ? "bg-gradient-to-r from-brand-50 to-brand-50/40 text-brand-700 ring-1 ring-inset ring-brand-100 shadow-[0_1px_2px_rgba(239,56,67,.06)]"
-                        : "text-slate-600 hover:text-navy hover:bg-slate-100/70"
+                        ? "bg-brand-50 text-brand-700"
+                        : "text-slate-600 hover:text-navy hover:bg-slate-50"
                     }`}
                   >
-                    {active && <span className="absolute start-0 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-e-full bg-brand-500" />}
+                    {active && <span className="absolute start-0 top-1 bottom-1 w-[3px] bg-brand-500" />}
                     <n.icon
-                      size={18}
-                      strokeWidth={active ? 2.2 : 1.8}
-                      className={`shrink-0 transition-all duration-200 ${active ? "text-brand-500" : "text-slate-400 group-hover:text-navy group-hover:scale-110"}`}
+                      size={17}
+                      strokeWidth={active ? 2 : 1.6}
+                      className={`shrink-0 transition-colors duration-150 ${active ? "text-brand-500" : "text-slate-500 group-hover:text-navy"}`}
                     />
                     <span className={`flex-1 min-w-0 truncate whitespace-nowrap text-[13px] tracking-[-.005em] ${active ? "font-semibold" : "font-medium"} ${fade}`}>{L(n.en, n.ar)}</span>
                     {pending > 0 ? (
@@ -265,7 +265,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
   const roleDef = ROLES.find((r) => r.id === s.role)!;
 
   return (
-    <header className="h-[var(--header-h)] shrink-0 bg-white/85 backdrop-blur-xl border-b border-slate-200/80 flex items-center px-3 sm:px-5 gap-2 sm:gap-3 relative z-30">
+    <header className="h-[var(--header-h)] shrink-0 bg-white border-b border-slate-200 flex items-center px-3 sm:px-5 gap-2 sm:gap-3 relative z-30">
       <button onClick={onMenu} className="icon-btn lg:hidden" aria-label="Open menu"><Menu size={20} /></button>
       <img src="/brand/nama-mark.png" alt="" className="w-8 h-8 object-contain hidden sm:block lg:hidden" />
 

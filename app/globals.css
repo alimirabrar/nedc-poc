@@ -8,22 +8,22 @@
    ===================================================================== */
 :root {
   color-scheme: light;
-  --brand: 239 56 67;          /* #EF3843 */
-  --brand-strong: 219 31 44;   /* #DB1F2C */
-  --ink: 44 45 42;             /* #2C2D2A */
-  --canvas: 246 246 243;       /* app background */
+  --brand: 215 25 32;          /* #D71920 */
+  --brand-strong: 176 18 24;   /* #B01218 */
+  --ink: 15 23 42;             /* #0F172A */
+  --canvas: 247 248 250;       /* #F7F8FA */
   --surface: 255 255 255;
-  --line: 229 229 225;
-  --radius-card: 1.125rem;
-  --sidebar-w: 280px;
-  --header-h: 64px;
+  --line: 229 231 235;         /* #E5E7EB */
+  --radius-card: 0.5rem;
+  --sidebar-w: 240px;
+  --header-h: 56px;
 }
 
 @layer base {
-  html, body { height: 100%; }
+  html, body { height: 100%; overflow-x: hidden; }
   body {
     background: rgb(var(--canvas));
-    color: #1E1F1C;
+    color: #0F172A;
     font-family: "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
     font-feature-settings: "cv11", "ss01", "ss03";
     -webkit-font-smoothing: antialiased;
@@ -87,80 +87,73 @@
 @layer components {
   /* ---------- Surfaces ---------- */
   .panel {
-    @apply bg-white rounded-2xl border border-slate-200/80 shadow-card;
+    @apply bg-white rounded-lg border border-slate-200;
   }
-  .surface-muted { @apply bg-slate-50 border border-slate-200/80 rounded-xl; }
+  .surface-muted { @apply bg-slate-50 border border-slate-200 rounded-lg; }
 
-  /* Page hero — the branded header band used by every module */
+  /* Page hero — crisp dark slate band */
   .hero {
-    @apply relative overflow-hidden rounded-2xl text-white shadow-lift;
-    background:
-      radial-gradient(60% 120% at 100% 0%, rgba(239, 56, 67, .30) 0%, rgba(239, 56, 67, 0) 60%),
-      radial-gradient(40% 80% at 0% 100%, rgba(255, 255, 255, .05) 0%, rgba(255, 255, 255, 0) 60%),
-      linear-gradient(120deg, #2E2F2C 0%, #232421 55%, #1A1B18 100%);
-    border: 1px solid rgba(255, 255, 255, .06);
+    @apply relative overflow-hidden rounded-lg text-white;
+    background: linear-gradient(120deg, #0F172A 0%, #1E293B 100%);
+    border: 1px solid rgba(255, 255, 255, .08);
   }
   .hero::after {
     content: "";
     position: absolute; inset-inline-end: -40px; top: -40px;
     width: 220px; height: 220px;
     background: url("/brand/nama-mark.png") no-repeat center / contain;
-    opacity: .045; pointer-events: none; filter: saturate(.6);
+    opacity: .04; pointer-events: none; filter: saturate(.6);
   }
   [dir="rtl"] .hero::after { transform: scaleX(-1); }
   .hero > * { position: relative; z-index: 1; }
 
   /* Segmented control (tabs on hero / filters) */
-  .segmented { @apply inline-flex flex-wrap items-center gap-1 rounded-xl p-1 bg-white/[.06] ring-1 ring-white/10 backdrop-blur; }
+  .segmented { @apply inline-flex flex-wrap items-center gap-1 rounded-md p-1 bg-white/[.06] ring-1 ring-white/10; }
 
   /* ---------- Buttons ---------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] px-3.5 py-2 text-[13px] font-semibold leading-none whitespace-nowrap
-           transition-all duration-150 select-none active:scale-[.98]
-           disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-[13px] font-semibold leading-none whitespace-nowrap
+           transition-colors duration-150 select-none
+           disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply btn text-white bg-brand-500 hover:bg-brand-600 shadow-brand
-           ring-1 ring-inset ring-black/5;
-    background-image: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,0));
+    @apply btn text-white bg-brand-500 hover:bg-brand-600;
   }
   .btn-ghost {
-    @apply btn bg-white text-slate-700 border border-slate-200 shadow-xs hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900;
+    @apply btn bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900;
   }
   .btn-danger {
-    @apply btn bg-white text-rose-700 border border-rose-200 shadow-xs hover:bg-rose-50 hover:border-rose-300;
+    @apply btn bg-white text-rose-700 border border-rose-200 hover:bg-rose-50 hover:border-rose-300;
   }
-  .btn-dark { @apply btn bg-ink-800 text-white hover:bg-ink-900 shadow-xs; }
+  .btn-dark { @apply btn bg-ink-800 text-white hover:bg-ink-900; }
   .icon-btn {
-    @apply relative inline-flex items-center justify-center w-9 h-9 rounded-[10px] text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition;
+    @apply relative inline-flex items-center justify-center w-9 h-9 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors duration-150;
   }
 
   /* ---------- Chips / badges ---------- */
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold leading-[1.35] whitespace-nowrap;
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold leading-[1.35] whitespace-nowrap;
   }
 
   /* ---------- KPI ---------- */
   .kpi-label { @apply text-[12px] font-medium text-slate-500; }
-  /* KPI cards: any panel whose first child is a kpi-label gets a branded accent */
   .panel:has(> .kpi-label:first-child) {
-    @apply relative overflow-hidden transition-all duration-200 hover:shadow-lift hover:-translate-y-px;
+    @apply relative overflow-hidden transition-colors duration-150 hover:border-slate-300;
   }
   .panel:has(> .kpi-label:first-child)::before {
-    content: ""; position: absolute; inset-inline-start: 0; top: 0; height: 3px; width: 100%;
-    background: linear-gradient(90deg, #EF3843 0%, rgba(239,56,67,.25) 45%, rgba(239,56,67,0) 100%);
+    content: ""; position: absolute; inset-inline-start: 0; top: 0; height: 2px; width: 100%;
+    background: #D71920;
   }
-  [dir="rtl"] .panel:has(> .kpi-label:first-child)::before { background: linear-gradient(270deg, #EF3843 0%, rgba(239,56,67,.25) 45%, rgba(239,56,67,0) 100%); }
   .kpi-value { @apply text-[26px] leading-tight font-bold tracking-tight text-navy mt-1.5 tabular-nums; }
 
   /* ---------- Overlays ---------- */
   .modal-backdrop {
     @apply fixed inset-0 z-50 flex items-center justify-center p-4 animate-fadeIn;
-    background: rgba(20, 21, 18, .48);
-    backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, .45);
+    backdrop-filter: blur(4px);
   }
-  .modal { @apply bg-white rounded-2xl shadow-pop border border-slate-200/70 animate-scaleIn max-h-[92vh] overflow-y-auto scroll-thin; }
-  .popover { @apply bg-white rounded-2xl shadow-pop border border-slate-200/80 animate-scaleIn; }
+  .modal { @apply bg-white rounded-lg shadow-pop border border-slate-200 animate-scaleIn max-h-[92vh] overflow-y-auto scroll-thin; }
+  .popover { @apply bg-white rounded-lg shadow-pop border border-slate-200 animate-scaleIn; }
 
   .section-title { @apply text-[15px] font-semibold text-navy tracking-tight; }
   .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[.08em] text-slate-400; }

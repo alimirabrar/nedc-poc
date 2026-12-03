@@ -1,7 +1,7 @@
 ﻿"use client";
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap, Award, BookOpen, CheckCircle2, Clock, Sparkles, ShieldCheck, Cpu, Lock, Users, Target, TrendingUp, Circle, Play, Printer, X, ChevronRight } from "lucide-react";
+import { GraduationCap, Award, BookOpen, CheckCircle2, Clock, Activity, ShieldCheck, Cpu, Lock, Users, Target, TrendingUp, Circle, Play, Printer, X, ChevronRight } from "lucide-react";
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip } from "recharts";
 import { useStore } from "@/lib/store";
 import { CHART, ChartTooltip, Legend, ClientOnly, CountUp, RadialGauge } from "@/components/charts/Charts";
@@ -174,7 +174,7 @@ export default function Learning() {
                 <Award size={13} className="text-brand-500" /> {L("Grade", "الدرجة")} <b className="text-navy">{persona.grade}</b>
               </span>
               <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
-                <Sparkles size={13} className="text-brand-500" /> {L("AI-personalised from your EBS job profile", "مخصصة بالذكاء الاصطناعي من ملفك الوظيفي")}
+                <Activity size={13} className="text-brand-500" /> {L("AI-personalised from your EBS job profile", "مخصصة بالذكاء الاصطناعي من ملفك الوظيفي")}
               </span>
             </div>
           </div>

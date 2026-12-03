@@ -10,7 +10,7 @@ import {
   MicOff,
   Send,
   ShieldCheck,
-  Sparkles,
+  Activity,
   UserRound,
   Volume2,
   VolumeX,
@@ -600,7 +600,7 @@ export default function LiveInterviewRoom({
             {/* AI Interviewer Prompt Card */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                <Sparkles size={13} /> {T("NAMA Live AI Interviewer", "محاور نماء الذكي المباشر")}
+                <Activity size={13} /> {T("NAMA Live AI Interviewer", "محاور نماء الذكي المباشر")}
               </div>
               <div className="text-sm text-navy font-medium whitespace-pre-line leading-relaxed">
                 {assistantText}

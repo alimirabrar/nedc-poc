@@ -21,7 +21,7 @@ const LAYERS = [
   { num: 1, icon: Globe, short: "Ingress", name: "Channel & Ingress", sub: "Web/Mobile Portal · WAF & DDoS Filter" },
   { num: 2, icon: KeyRound, short: "IAM", name: "IAM & Identity Context", sub: "OIDC / OAuth 2.0 · FND User Context" },
   { num: 3, icon: Languages, short: "NLP", name: "Bilingual NLP Pipeline", sub: "Arabic (Omani) / English Dialect Normalizer" },
-  { num: 4, icon: BrainCircuit, short: "Orchestr.", name: "AI Orchestrator & State", sub: "Llama 3.3 70B / Rule Machine & Guardrails" },
+  { num: 4, icon: BrainCircuit, short: "Orchestr.", name: "AI Orchestrator & State", sub: "Nama AI Sovereign Core / Rule Machine & Guardrails" },
   { num: 5, icon: BookOpen, short: "RAG", name: "Governed In-Country RAG", sub: "Vector Index · Document Citation & Versioning" },
   { num: 6, icon: Network, short: "Gateway", name: "API Gateway (Oman Cloud)", sub: "mTLS · OAuth Token Exchange & Throttling" },
   { num: 7, icon: Cable, short: "OIC/ISG", name: "OIC / ISG Service Adapters", sub: "Oracle Integration Cloud & SOAP/REST ISG" },
@@ -174,7 +174,7 @@ export default function TelemetryXRay({ telemetry, session }: TelemetryXRayProps
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <span
-              className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-[10.5px] font-semibold ring-1 ring-inset ${
+              className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-[10.5px] font-semibold ring-1 ring-inset ${
                 blocked
                   ? "bg-brand-50 text-brand-700 ring-brand-200"
                   : live
@@ -188,8 +188,8 @@ export default function TelemetryXRay({ telemetry, session }: TelemetryXRayProps
               </span>
               {blocked ? L("Blocked", "محظور") : live ? L("Live", "مباشر") : L("Idle", "خامل")}
             </span>
-            <span className="hidden xl:inline-flex items-center h-6 px-2 rounded-full text-[10.5px] font-semibold bg-white text-slate-600 ring-1 ring-inset ring-slate-200">
-              {telemetry?.mode === "groq" ? "NAMA AI" : L("NAMA Engine", "محرك نماء")}
+            <span className="hidden xl:inline-flex items-center h-6 px-2 rounded-md text-[10.5px] font-semibold bg-white text-slate-600 ring-1 ring-inset ring-slate-200">
+              {telemetry?.mode === "groq" ? "Nama AI Sovereign Core" : L("NAMA Engine", "محرك نماء")}
             </span>
           </div>
         </div>

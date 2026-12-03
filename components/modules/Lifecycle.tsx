@@ -6,7 +6,7 @@ import {
 } from "recharts";
 import {
   Workflow, Play, CheckCircle2, Award, Clock, Timer, TrendingDown, Users, Zap,
-  ShieldCheck, Sparkles, Layers, Send, FileCode2, FileSpreadsheet, RotateCcw,
+  ShieldCheck, Activity, Layers, Send, FileCode2, FileSpreadsheet, RotateCcw,
   ChevronDown, ChevronRight, AlertTriangle, UserCheck, MessageSquarePlus, Server, Lock,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -353,8 +353,8 @@ export default function Lifecycle() {
               <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
                 <Award size={13} className="text-brand-500" /> {L("Avg priority score", "متوسط الأولوية")} <b className="text-navy tabular-nums">{portfolio.avgScore}</b>
               </span>
-              <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1 shadow-xs">
-                <Sparkles size={13} className="text-brand-500" /> {L("1,300 Employees · Oman DC", "1,300 موظف · استضافة عُمانية")}
+              <span className="chip bg-white border border-slate-200 text-slate-700 !px-2.5 !py-1">
+                <Activity size={13} className="text-brand-500" /> {L("1,300 Employees · Oman DC", "1,300 موظف · استضافة عُمانية")}
               </span>
             </div>
           </div>
@@ -584,7 +584,7 @@ export default function Lifecycle() {
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <span className="font-bold text-emerald-800 flex items-center gap-1.5">
-                      <Sparkles size={13} /> {execResult.engine}
+                      <Activity size={13} /> {execResult.engine}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       <span className="chip bg-white border border-emerald-200 text-emerald-800">{execResult.region}</span>

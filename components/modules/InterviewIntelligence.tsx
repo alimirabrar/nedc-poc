@@ -9,7 +9,7 @@ import {
   Radio,
   Search,
   ShieldCheck,
-  Sparkles,
+  Activity,
   ThumbsDown,
   ThumbsUp,
   UserRound,
@@ -77,7 +77,7 @@ export default function InterviewIntelligence() {
         <div>
           <div className="text-lg sm:text-[22px] leading-tight font-semibold tracking-tight flex items-center gap-3">
             <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-brand">
-              <Sparkles size={21} />
+              <Activity size={21} />
             </span>
             {L("AI Interview Intelligence (NAMA Live)", "ذكاء المقابلات (NAMA Live)")}
           </div>
