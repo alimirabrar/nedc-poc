@@ -6,36 +6,44 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const FALLBACK_GEMINI_MODEL = "gemini-2.0-flash";
+const FALLBACK_GEMINI_MODELS = [PRIMARY_GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"];
 
 async function callGemini(apiKey: string, prompt: string): Promise<{ text: string; model: string }> {
-  const models = Array.from(new Set([PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL]));
-  let lastErr = "Gemini call failed";
+  const models = Array.from(new Set(FALLBACK_GEMINI_MODELS));
+  let lastErr = "Evaluation call failed";
 
   for (const model of models) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const generationConfig: Record<string, unknown> = {
+        temperature: 0.3,
+        maxOutputTokens: 2048,
+        responseMimeType: "application/json",
+      };
+      if (model.includes("2.5")) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.35,
-            maxOutputTokens: 1000,
-            responseMimeType: "application/json",
-          },
+          generationConfig,
         }),
         signal: AbortSignal.timeout(18000),
       });
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
-        lastErr = `Gemini ${model} HTTP ${res.status}: ${errText.slice(0, 120)}`;
+        lastErr = `${model} HTTP ${res.status}: ${errText.slice(0, 120)}`;
         continue;
       }
       const json = await res.json();
-      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) return { text, model };
+      const parts = json?.candidates?.[0]?.content?.parts;
+      const text = Array.isArray(parts)
+        ? parts.find((p: any) => !p?.thought && typeof p?.text === "string")?.text ||
+          parts.map((p: any) => p?.text || "").join("")
+        : undefined;
+      if (text && text.trim()) return { text, model };
     } catch (e: any) {
       lastErr = String(e?.message || e);
     }
@@ -48,6 +56,14 @@ function parseJsonSafe<T>(raw: string): T | null {
     const cleaned = raw.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
     return JSON.parse(cleaned) as T;
   } catch {
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (match) {
+      try {
+        return JSON.parse(match[0]) as T;
+      } catch {
+        return null;
+      }
+    }
     return null;
   }
 }
@@ -71,7 +87,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const action = body?.action as "start" | "turn" | "complete";
-    const apiKey = (body?.geminiApiKey || process.env.GEMINI_API_KEY || "").trim();
+    const apiKey = String(body?.geminiApiKey || process.env.GEMINI_API_KEY || "").replace(/^["']|["']$/g, "").trim();
     const jobTitle = String(body?.jobTitle || "Senior Utility Engineer");
     const requiredSkills: string[] = Array.isArray(body?.requiredSkills) ? body.requiredSkills : [];
     const candidateName = String(body?.candidateName || "Candidate");
