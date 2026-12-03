@@ -12,6 +12,7 @@ import Lifecycle from "./modules/Lifecycle";
 import Analytics from "./modules/Analytics";
 import Learning from "./modules/Learning";
 import Integrations from "./modules/Integrations";
+import AdminConsole from "./modules/AdminConsole";
 import TalentAcquisition from "./modules/TalentAcquisition";
 import InterviewIntelligence from "./modules/InterviewIntelligence";
 
@@ -33,6 +34,7 @@ const NAV: NavItem[] = [
   { id: "lifecycle", icon: Workflow, en: "Lifecycle Automation", ar: "أتمتة دورة حياة الموظف", sub: "HR Workflows" },
   { id: "analytics", icon: LineChart, en: "Analytics & Predictive", ar: "التحليلات والتنبؤ", sub: "Workforce Insights" },
   { id: "learning", icon: GraduationCap, en: "Learning & Competency", ar: "التعلم والكفاءات", sub: "Training & Skills" },
+  { id: "admin", icon: ShieldCheck, en: "Admin & Permits", ar: "الإدارة والصلاحيات", sub: "Users, Roles & RBAC" },
   { id: "integrations", icon: Cable, en: "Integrations Hub", ar: "مركز التكامل", sub: "Oracle EBS & APIs" },
 ];
 
@@ -41,7 +43,7 @@ const NAV_GROUPS: { en: string; ar: string; ids: ModuleId[] }[] = [
   { en: "Self-Service", ar: "الخدمة الذاتية", ids: ["ess", "learning"] },
   { en: "Talent & Hiring", ar: "المواهب والتوظيف", ids: ["talent", "interviews"] },
   { en: "HR Operations", ar: "عمليات الموارد البشرية", ids: ["manager", "lifecycle", "analytics"] },
-  { en: "Platform & Governance", ar: "المنصة والحوكمة", ids: ["integrations"] },
+  { en: "Platform & Governance", ar: "المنصة والحوكمة", ids: ["admin", "integrations"] },
 ];
 
 const ROLES: { id: Role; en: string; ar: string }[] = [
@@ -130,6 +132,7 @@ function App() {
             {activeModule === "lifecycle" && canAccessModule(s.authUser, "lifecycle") && <Lifecycle />}
             {activeModule === "analytics" && canAccessModule(s.authUser, "analytics") && <Analytics />}
             {activeModule === "learning" && canAccessModule(s.authUser, "learning") && <Learning />}
+            {activeModule === "admin" && canAccessModule(s.authUser, "admin") && <AdminConsole />}
             {activeModule === "integrations" && canAccessModule(s.authUser, "integrations") && <Integrations />}
           </div>
         </main>

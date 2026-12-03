@@ -342,7 +342,9 @@ export default function LiveInterviewRoom({
           action: "complete",
           geminiApiKey: settings.geminiApiKey || undefined,
           jobTitle: displayRole,
+          requiredSkills: job?.requiredSkills || [],
           candidateName: displayName,
+          lang: interviewLang,
           transcript: finalTurns,
         }),
       });
@@ -366,6 +368,8 @@ export default function LiveInterviewRoom({
           problem_solving: 80,
         },
         summary: data.summary || "Completed live structured interview.",
+        strengths: Array.isArray(data.strengths) ? data.strengths : undefined,
+        improvements: Array.isArray(data.improvements) ? data.improvements : undefined,
         transcript: finalTurns,
         completedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
       };

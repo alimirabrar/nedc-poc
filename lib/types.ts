@@ -163,7 +163,7 @@ export interface UnresolvedQuery {
   text: string;
   reason: "Low-Confidence Intent" | "Knowledge Gap" | "EBS API Timeout" | "RBAC Refusal";
   confidence: number;
-  status: "NEW" | "PATCHED" | "PROMOTED_TO_UAT";
+  status: "NEW" | "PATCHED" | "PROMOTED_TO_UAT" | "ESCALATED";
 }
 
 export interface ChatRequestBody {

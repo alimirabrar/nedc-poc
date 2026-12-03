@@ -51,7 +51,7 @@ const SERVER_AUTH_USERS: ServerAuthUser[] = [
     appRole: "superadmin",
     personaRole: "executive",
     employeeId: "E40001",
-    allowedModules: ["ess", "talent", "interviews", "manager", "lifecycle", "analytics", "learning", "integrations"],
+    allowedModules: ["ess", "talent", "interviews", "manager", "lifecycle", "analytics", "learning", "integrations", "admin"],
   },
 ];
 

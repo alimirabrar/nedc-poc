@@ -237,9 +237,31 @@ export default function InterviewIntelligence() {
               </div>
 
               {/* Executive Summary */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
-                <b className="text-navy">{L("NAMA AI Evaluation Summary:", "ملخص تقييم NAMA AI:")}</b>{" "}
-                {selected.summary}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed space-y-2">
+                <div>
+                  <b className="text-navy">{L("NAMA AI Evaluation Summary:", "ملخص تقييم NAMA AI:")}</b>{" "}
+                  {selected.summary}
+                </div>
+                {(selected.strengths?.length || selected.improvements?.length) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-200">
+                    {selected.strengths && selected.strengths.length > 0 && (
+                      <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2.5">
+                        <div className="font-bold text-emerald-800 text-[11px] mb-1">{L("Key Strengths", "نقاط القوة")}</div>
+                        <ul className="list-disc ps-4 space-y-0.5 text-[11px] text-emerald-900">
+                          {selected.strengths.map((s, i) => <li key={i}>{s}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                    {selected.improvements && selected.improvements.length > 0 && (
+                      <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-2.5">
+                        <div className="font-bold text-amber-800 text-[11px] mb-1">{L("Areas to Probe", "نقاط تحتاج متابعة")}</div>
+                        <ul className="list-disc ps-4 space-y-0.5 text-[11px] text-amber-900">
+                          {selected.improvements.map((s, i) => <li key={i}>{s}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 4-Criterion Rubric Breakdown */}

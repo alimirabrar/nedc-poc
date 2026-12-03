@@ -10,7 +10,7 @@ import {
 import { scoreCandidate } from "./ats";
 import type { AuthUser } from "./auth";
 
-export type ModuleId = "ess" | "manager" | "lifecycle" | "analytics" | "learning" | "integrations" | "compliance" | "talent" | "interviews";
+export type ModuleId = "ess" | "manager" | "lifecycle" | "analytics" | "learning" | "integrations" | "admin" | "compliance" | "talent" | "interviews";
 
 export interface Telemetry {
   runId: number;

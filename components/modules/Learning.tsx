@@ -1,200 +1,11 @@
-"use client";
+﻿"use client";
 import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { GraduationCap, Award, BookOpen, CheckCircle2, Clock, Sparkles, ShieldCheck, Cpu, Lock, Users, Target, TrendingUp, Circle, Play, Printer, X, ChevronRight } from "lucide-react";
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip } from "recharts";
 import { useStore } from "@/lib/store";
 import { CHART, ChartTooltip, Legend, ClientOnly, CountUp, RadialGauge } from "@/components/charts/Charts";
-
-interface Course {
-  id: string;
-  code: string;
-  titleEn: string;
-  titleAr: string;
-  category: "Technical Grid" | "Health & Safety" | "Regulatory & PDPL" | "Leadership";
-  categoryAr: string;
-  duration: string;
-  durationAr: string;
-  mandatoryFor: string[];
-  credits: number;
-  provider: "Oracle Learning Management (OLM)";
-  descEn: string;
-  descAr: string;
-}
-
-const COURSES: Course[] = [
-  {
-    id: "CRS-HV-01",
-    code: "NEDC-OLM-HV-401",
-    titleEn: "High-Voltage Substation Safety Certification (HV-401)",
-    titleAr: "شهادة سلامة محطات الجهد العالي (HV-401)",
-    category: "Health & Safety",
-    categoryAr: "الصحة والسلامة",
-    duration: "16 hours (2 days)",
-    durationAr: "١٦ ساعة (يومان)",
-    mandatoryFor: ["NEDC-G08 (Operations)", "NEDC-G09 (Engineering)", "NEDC-M03 (Management)"],
-    credits: 15,
-    provider: "Oracle Learning Management (OLM)",
-    descEn: "Mandatory qualification for field engineers operating 132/33kV distribution substations in Oman.",
-    descAr: "تأهيل إلزامي لكافة المهندسين الميدانيين المشرفين على محطات التوزيع 132/33 ك.ف بالسلطنة.",
-  },
-  {
-    id: "CRS-PDPL-02",
-    code: "NEDC-OLM-LAW-102",
-    titleEn: "Oman PDPL Data Privacy & Security Governance (Royal Decree 6/2022)",
-    titleAr: "حوكمة خصوصية البيانات وقانون حماية البيانات العُماني (المرسوم 6/2022)",
-    category: "Regulatory & PDPL",
-    categoryAr: "الامتثال والتشريعات",
-    duration: "8 hours (1 day)",
-    durationAr: "٨ ساعات (يوم واحد)",
-    mandatoryFor: ["All Grades"],
-    credits: 10,
-    provider: "Oracle Learning Management (OLM)",
-    descEn: "Data classification, cross-border restrictions, employee privacy rights and SIEM audit duties.",
-    descAr: "تصنيف البيانات، ضوابط النقل الحدودي، حقوق خصوصية الموظفين والتزامات التدقيق في سجلات SIEM.",
-  },
-  {
-    id: "CRS-SCADA-03",
-    code: "NEDC-OLM-TECH-305",
-    titleEn: "Advanced Smart Grid SCADA & DMS Automation",
-    titleAr: "أنظمة التحكم المتقدمة للشبكات الذكية SCADA و DMS",
-    category: "Technical Grid",
-    categoryAr: "الشبكات الفنية",
-    duration: "24 hours (3 days)",
-    durationAr: "٢٤ ساعة (٣ أيام)",
-    mandatoryFor: ["NEDC-G08 (Operations)", "NEDC-G09 (Engineering)"],
-    credits: 20,
-    provider: "Oracle Learning Management (OLM)",
-    descEn: "Distribution management systems, automated fault detection and feeder reconfiguration.",
-    descAr: "إدارة شبكات التوزيع ورصد الأعطال الآلي وإعادة توزيع الأحمال الكهربائية.",
-  },
-  {
-    id: "CRS-LEAD-04",
-    code: "NEDC-OLM-MGT-201",
-    titleEn: "Leadership & Incident Command for Grid Operations Supervisors",
-    titleAr: "القيادة وإدارة حوادث الطوارئ لمشرفي عمليات الشبكة",
-    category: "Leadership",
-    categoryAr: "القيادة والإدارة",
-    duration: "12 hours (1.5 days)",
-    durationAr: "١٢ ساعة (يوم ونصف)",
-    mandatoryFor: ["NEDC-M03 (Management)", "NEDC-E01 (Executive)"],
-    credits: 12,
-    provider: "Oracle Learning Management (OLM)",
-    descEn: "Crisis management, emergency storm response, crew dispatching and communication protocols.",
-    descAr: "إدارة الأزمات والاستجابة لطوارئ الأنواء المناخية وبروتوكولات توجيه الفرق الميدانية.",
-  },
-];
-
-interface Lesson {
-  id: string;
-  chapterEn: string;
-  chapterAr: string;
-  titleEn: string;
-  titleAr: string;
-  minutes: number;
-  bodyEn: string;
-  bodyAr: string;
-}
-
-const CURRICULUM: Record<string, Lesson[]> = {
-  "CRS-HV-01": [
-    {
-      id: "hv-1",
-      chapterEn: "Chapter 1 · Isolation & LOTO",
-      chapterAr: "الفصل ١ · العزل الآمن",
-      titleEn: "132/33kV Switching & Lockout/Tagout Procedures",
-      titleAr: "إجراءات الفصل والوصل والعزل الآمن لمحطات 132/33 ك.ف",
-      minutes: 25,
-      bodyEn: "Before entering any high-voltage bay, verify circuit de-energization with a calibrated HV voltage detector, apply personal earth leads, and lock the isolator with a numbered LOTO padlock.",
-      bodyAr: "قبل دخول أي خلية جهد عالٍ، يجب التحقق من انقطاع الجهد بجهاز فحص معتمد، وتوصيل التأريض الوقائي، وتثبيت قفل العزل الشخصي المرقم.",
-    },
-    {
-      id: "hv-2",
-      chapterEn: "Chapter 2 · Arc Flash & PPE",
-      chapterAr: "الفصل ٢ · الوقاية الشخصية",
-      titleEn: "Arc-Rated PPE Selection & Substation Clearance",
-      titleAr: "اختيار معدات الوقاية من القوس الكهربائي ومسافات الأمان",
-      minutes: 20,
-      bodyEn: "Field engineers must wear Category 2/4 arc-flash suits, insulated gloves tested within 6 months, and maintain minimum approach distances defined in NEDC-HSE-POL-009.",
-      bodyAr: "يجب على المهندسين ارتداء بدلات الوقاية من القوس الكهربائي والقفازات المعزولة المفحوصة كل 6 أشهر والالتزام بمسافات الأمان المعتمدة.",
-    },
-    {
-      id: "hv-3",
-      chapterEn: "Chapter 3 · Emergency Response",
-      chapterAr: "الفصل ٣ · الاستجابة للطوارئ",
-      titleEn: "Permit-to-Work Sign-Off & Grid Restoration",
-      titleAr: "تصاريح العمل وإعادة تغذية الشبكة",
-      minutes: 30,
-      bodyEn: "Confirm all field crews have signed off the Permit-to-Work (PTW) and cleared all temporary earths before notifying Sohar or Muscat Control Centre to re-energize.",
-      bodyAr: "تأكد من توقيع جميع الفرق الميدانية على إغلاق تصريح العمل وإزالة التأريض المؤقت قبل إشعار مركز التحكم لإعادة التغذية.",
-    },
-  ],
-  "CRS-PDPL-02": [
-    {
-      id: "pdpl-1",
-      chapterEn: "Chapter 1 · Royal Decree 6/2022",
-      chapterAr: "الفصل ١ · المرسوم السلطاني 6/2022",
-      titleEn: "Core Principles of Oman Personal Data Protection Law",
-      titleAr: "المبادئ الأساسية لقانون حماية البيانات الشخصية العُماني",
-      minutes: 20,
-      bodyEn: "Employee personal and financial records require explicit lawful purpose, data minimization, and strict prohibition against cross-employee disclosure.",
-      bodyAr: "تتطلب بيانات الموظفين الشخصية والمالية غرضاً مشروعاً محدداً وتقليل البيانات ومنع الإفصاح عن بيانات الزملاء.",
-    },
-    {
-      id: "pdpl-2",
-      chapterEn: "Chapter 2 · In-Country Residency",
-      chapterAr: "الفصل ٢ · السيادة الرقمية",
-      titleEn: "Oman Hosting Boundary & PII Masking",
-      titleAr: "نطاق الاستضافة داخل عُمان وإخفاء البيانات الحساسة",
-      minutes: 25,
-      bodyEn: "All HRMS records, AI logs, and candidate transcripts must remain within Oman-approved boundaries with PII masking and immutable audit trails.",
-      bodyAr: "تبقى كافة سجلات الموارد البشرية وسجلات الذكاء الاصطناعي داخل النطاق المعتمد بالسلطنة مع إخفاء الهوية والتدقيق الكامل.",
-    },
-  ],
-  "CRS-SCADA-03": [
-    {
-      id: "scada-1",
-      chapterEn: "Chapter 1 · RTU & IEC 104",
-      chapterAr: "الفصل ١ · وحدات RTU",
-      titleEn: "Substation Telemetry & Feeder Automation",
-      titleAr: "القياس عن بُعد وأتمتة مغذيات التوزيع",
-      minutes: 30,
-      bodyEn: "Configure IEC 60870-5-104 point mapping for breaker status, busbar voltage, and transformer tap-changer positions across distribution feeders.",
-      bodyAr: "إعداد خرائط النقاط وفق معيار IEC 104 لحالات القواطع وجهد القضبان ومغيرات الجهد في محطات التوزيع.",
-    },
-    {
-      id: "scada-2",
-      chapterEn: "Chapter 2 · DMS & FLISR",
-      chapterAr: "الفصل ٢ · عزل الأعطال الآلي",
-      titleEn: "Fault Location, Isolation & Service Restoration",
-      titleAr: "تحديد الأعطال وعزلها وإعادة الخدمة آلياً",
-      minutes: 35,
-      bodyEn: "Implement automated FLISR sequences in DMS to isolate faulted 33kV/11kV sections and restore healthy downstream customers within seconds.",
-      bodyAr: "تطبيق تسلسل FLISR في نظام إدارة التوزيع لعزل المقاطع المتعطلة وإعادة الخدمة للمشتركين خلال ثوانٍ.",
-    },
-  ],
-  "CRS-LEAD-04": [
-    {
-      id: "lead-1",
-      chapterEn: "Chapter 1 · Crisis Command",
-      chapterAr: "الفصل ١ · قيادة الأزمات",
-      titleEn: "Severe Weather & Cyclone Grid Mobilization",
-      titleAr: "استجابة الشبكة للأنواء المناخية والطوارئ",
-      minutes: 25,
-      bodyEn: "Coordinate emergency dispatch teams, mobile generators, and safety stand-downs during severe weather alerts across Oman governorates.",
-      bodyAr: "تنسيق فرق الطوارئ والمولدات المتنقلة وإجراءات السلامة خلال التنبيهات المناخية عبر محافظات السلطنة.",
-    },
-    {
-      id: "lead-2",
-      chapterEn: "Chapter 2 · Team Wellbeing",
-      chapterAr: "الفصل ٢ · إدارة الفرق",
-      titleEn: "Shift Fatigue Management & AME Approvals",
-      titleAr: "إدارة إجهاد المناوبات واعتمادات Oracle AME",
-      minutes: 20,
-      bodyEn: "Monitor field overtime caps (max 12h/week in normal operations), balance standby rosters, and review leave requests within 24h SLA.",
-      bodyAr: "مراقبة سقف العمل الإضافي الميداني وتوازن جداول المناوبات واعتماد طلبات الإجازات ضمن مهلة الخدمة.",
-    },
-  ],
-};
+import { COURSES, LMS_CURRICULUM, type Course } from "@/lib/lms-data";
 
 /* ---------------- Competency model ---------------- */
 type CompKey = "hv" | "grid" | "privacy" | "lead" | "field" | "digital";
@@ -256,6 +67,7 @@ const readiness = (cur: Record<CompKey, number>, req: Record<CompKey, number>) =
   Math.round((COMPETENCIES.reduce((s, c) => s + Math.min(cur[c.key] / req[c.key], 1), 0) / COMPETENCIES.length) * 100);
 
 export default function Learning() {
+  const router = useRouter();
   const { L, lang, persona, enrolled, enroll } = useStore();
   const [filter, setFilter] = useState<string>("ALL");
   const ar = lang === "ar";
@@ -272,7 +84,7 @@ export default function Learning() {
   }, []);
 
   const markLessonDone = (course: Course, lessonId: string) => {
-    const lessons = CURRICULUM[course.id] || [];
+    const lessons = LMS_CURRICULUM[course.id] || [];
     const prev = completedLessons[course.id] || [];
     const updatedList = prev.includes(lessonId) ? prev : [...prev, lessonId];
     const nextMap = { ...completedLessons, [course.id]: updatedList };
@@ -289,8 +101,7 @@ export default function Learning() {
 
   const openCourse = (c: Course) => {
     if (!enrolled.includes(c.id)) enroll(c.id);
-    setActiveCourse(c);
-    setActiveLessonIdx(0);
+    router.push(`/lms/${c.id}`);
   };
 
   const family = gradeFamily(persona.grade);
@@ -567,7 +378,7 @@ export default function Learning() {
 
                 <div className="mt-auto pt-4">
                   {(() => {
-                    const lessons = CURRICULUM[c.id] || [];
+                    const lessons = LMS_CURRICULUM[c.id] || [];
                     const done = (completedLessons[c.id] || []).length;
                     const pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
                     const finished = lessons.length > 0 && done >= lessons.length;
@@ -621,7 +432,7 @@ export default function Learning() {
               <button onClick={() => setActiveCourse(null)} className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20"><X size={18} /></button>
             </div>
             {(() => {
-              const lessons = CURRICULUM[activeCourse.id] || [];
+              const lessons = LMS_CURRICULUM[activeCourse.id] || [];
               const cur = lessons[activeLessonIdx] || lessons[0];
               const doneIds = completedLessons[activeCourse.id] || [];
               return (

@@ -238,10 +238,10 @@ export default function Analytics() {
                           {L("Patch Knowledge Base", "تحديث وتغذية القاعدة")}
                         </button>
                         <button
-                          onClick={() => setUnresolvedStatus(item.id, "PROMOTED_TO_UAT")}
+                          onClick={() => setUnresolvedStatus(item.id, "ESCALATED")}
                           className="btn-primary text-xs !py-1"
                         >
-                          {L("Promote Intent to UAT", "ترقية النموذج لـ UAT")}
+                          {L("Escalate", "تصعيد")}
                         </button>
                       </>
                     ) : (

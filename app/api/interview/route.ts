@@ -8,6 +8,40 @@ export const maxDuration = 30;
 const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const FALLBACK_GEMINI_MODEL = "gemini-2.0-flash";
 
+async function callGroq(prompt: string): Promise<string> {
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
+  if (!groqKey) throw new Error("Missing GROQ_API_KEY");
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${groqKey}`,
+    },
+    body: JSON.stringify({
+      model: "llama-3.3-70b-versatile",
+      temperature: 0.25,
+      max_tokens: 1100,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are NAMA Live AI, an objective senior technical & HR interview evaluator for Nama Electricity Distribution Company (NEDC), Oman. Return ONLY valid JSON.",
+        },
+        { role: "user", content: prompt },
+      ],
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    throw new Error(`Scoring engine HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content) throw new Error("Empty evaluation response");
+  return content;
+}
+
 async function callGemini(apiKey: string, prompt: string): Promise<{ text: string; model: string }> {
   const models = Array.from(new Set([PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL]));
   let lastErr = "Gemini call failed";
@@ -169,30 +203,44 @@ Return STRICT JSON:
       const combinedAnswer = code ? `${answer}\n\n[Submitted Code]:\n${code}` : answer;
       const nextQuestion = body?.nextQuestion ? String(body.nextQuestion) : null;
 
-      if (apiKey && combinedAnswer.length > 2) {
-        try {
-          const langRule =
-            lang === "ar"
-              ? "Respond strictly in Arabic script (العربية) for spokenReply."
-              : "Respond in clear English for spokenReply.";
-          const prompt = `You are NAMA Live AI evaluating a candidate for "${jobTitle}" at Nama Electricity Distribution Company.
+      if (combinedAnswer.length > 2) {
+        const langRule =
+          lang === "ar"
+            ? "Respond strictly in Arabic script (العربية) for spokenReply and feedback."
+            : "Respond in clear English for spokenReply and feedback.";
+        const prompt = `You are NAMA Live AI evaluating a candidate for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering"}) at Nama Electricity Distribution Company.
 ${langRule}
 Question asked: "${question}"
 Candidate's answer: "${combinedAnswer}"
 ${nextQuestion ? `Next question to transition into naturally: "${nextQuestion}"` : "This was the final question. Thank the candidate warmly."}
+Score strictly and fairly (15-98): if the answer is vague, off-topic, or one-line without substance, give a low score (20-45); if solid with real technical/operational detail, give 75-95.
 Return STRICT JSON:
 {
-  "score": <integer 40..98 based on specificity, technical accuracy, and clarity>,
+  "score": <integer 15..98>,
   "feedback": "<concise 1-sentence evaluation note for the HR scorecard>",
   "spokenReply": "<1-2 concise natural spoken sentences acknowledging their answer${nextQuestion ? " and asking the next question" : " and concluding the interview"}>"
 }`;
-          const { text } = await callGemini(apiKey, prompt);
-          const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
-          if (parsed && typeof parsed.score === "number") {
-            return NextResponse.json({ mode: "live", ...parsed });
+        if (process.env.GROQ_API_KEY) {
+          try {
+            const text = await callGroq(prompt);
+            const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
+            if (parsed && typeof parsed.score === "number") {
+              return NextResponse.json({ mode: "live", ...parsed });
+            }
+          } catch {
+            // Fall through to Gemini / deterministic
           }
-        } catch {
-          // Fall through
+        }
+        if (apiKey) {
+          try {
+            const { text } = await callGemini(apiKey, prompt);
+            const parsed = parseJsonSafe<{ score: number; feedback: string; spokenReply: string }>(text);
+            if (parsed && typeof parsed.score === "number") {
+              return NextResponse.json({ mode: "live", ...parsed });
+            }
+          } catch {
+            // Fall through
+          }
         }
       }
 
@@ -216,9 +264,14 @@ Return STRICT JSON:
 
     if (action === "complete") {
       const turns: InterviewTurn[] = Array.isArray(body?.transcript) ? body.transcript : [];
-      if (apiKey && turns.length > 0) {
-        try {
-          const prompt = `Synthesize an HR Interview Intelligence scorecard for ${candidateName} applying for "${jobTitle}" at NEDC Oman.
+      if (turns.length > 0) {
+        const langInstr =
+          lang === "ar"
+            ? "Write summary, strengths, and improvements strictly in Arabic (العربية)."
+            : "Write summary, strengths, and improvements in clear executive English.";
+        const prompt = `Judge this complete interview transcript objectively for ${candidateName} applying for "${jobTitle}" (Required skills: ${requiredSkills.join(", ") || "Utility Engineering, Safety"}) at Nama Electricity Distribution Company (NEDC), Oman.
+${langInstr}
+Evaluate ONLY what the candidate actually said in the transcript. If answers were very short, vague, or lacked technical depth, score low (25-55) and choose "insufficient_evidence". If answers showed strong concrete experience and technical depth, score 75-96.
 Transcript: ${JSON.stringify(turns)}
 Return STRICT JSON:
 {
@@ -230,15 +283,31 @@ Return STRICT JSON:
     "job_requirements_alignment": <0-100>,
     "problem_solving": <0-100>
   },
-  "summary": "<2-3 sentence executive summary for the HR panel>"
+  "summary": "<3-4 sentence detailed evaluation referencing specific answers and evidence from the transcript>",
+  "strengths": ["<specific strength 1>", "<specific strength 2>"],
+  "improvements": ["<specific gap or follow-up area 1>", "<specific gap or follow-up area 2>"]
 }`;
-          const { text } = await callGemini(apiKey, prompt);
-          const parsed = parseJsonSafe<any>(text);
-          if (parsed && typeof parsed.overallScore === "number") {
-            return NextResponse.json({ mode: "live", ...parsed });
+        if (process.env.GROQ_API_KEY) {
+          try {
+            const text = await callGroq(prompt);
+            const parsed = parseJsonSafe<any>(text);
+            if (parsed && typeof parsed.overallScore === "number") {
+              return NextResponse.json({ mode: "live", ...parsed });
+            }
+          } catch {
+            // Fall through to Gemini / deterministic
           }
-        } catch {
-          // Fall through
+        }
+        if (apiKey) {
+          try {
+            const { text } = await callGemini(apiKey, prompt);
+            const parsed = parseJsonSafe<any>(text);
+            if (parsed && typeof parsed.overallScore === "number") {
+              return NextResponse.json({ mode: "live", ...parsed });
+            }
+          } catch {
+            // Fall through
+          }
         }
       }
 

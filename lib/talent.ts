@@ -96,6 +96,8 @@ export interface InterviewRecord {
     problem_solving: number;
   };
   summary: string;
+  strengths?: string[];
+  improvements?: string[];
   transcript: InterviewTurn[];
   completedAt: string;
   decision?: "Shortlisted" | "Rejected";
