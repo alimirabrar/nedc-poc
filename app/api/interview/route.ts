@@ -5,8 +5,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const FALLBACK_GEMINI_MODELS = [PRIMARY_GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"];
+const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
+const FALLBACK_GEMINI_MODELS = [
+  PRIMARY_GEMINI_MODEL,
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+];
 
 async function callGemini(apiKey: string, prompt: string): Promise<{ text: string; model: string }> {
   const models = Array.from(new Set(FALLBACK_GEMINI_MODELS));
@@ -20,9 +26,6 @@ async function callGemini(apiKey: string, prompt: string): Promise<{ text: strin
         maxOutputTokens: 2048,
         responseMimeType: "application/json",
       };
-      if (model.includes("2.5")) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -34,7 +37,7 @@ async function callGemini(apiKey: string, prompt: string): Promise<{ text: strin
       });
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
-        lastErr = `${model} HTTP ${res.status}: ${errText.slice(0, 120)}`;
+        lastErr = `${model} HTTP ${res.status}: ${errText.slice(0, 140)}`;
         continue;
       }
       const json = await res.json();
@@ -68,10 +71,36 @@ function parseJsonSafe<T>(raw: string): T | null {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const apiKey = String(process.env.GEMINI_API_KEY || "").replace(/^["']|["']$/g, "").trim();
+  if (req.nextUrl.searchParams.get("diag") === "1" && apiKey) {
+    const statuses: Record<string, string> = {};
+    for (const model of Array.from(new Set(FALLBACK_GEMINI_MODELS))) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply OK" }] }] }),
+            signal: AbortSignal.timeout(8000),
+          }
+        );
+        if (res.ok) {
+          statuses[model] = "200 OK";
+        } else {
+          const txt = await res.text().catch(() => "");
+          statuses[model] = `HTTP ${res.status}: ${txt.slice(0, 100)}`;
+        }
+      } catch (e: any) {
+        statuses[model] = String(e?.message || e);
+      }
+    }
+    return NextResponse.json({ service: "NAMA Live AI Interview Engine", configured: Boolean(apiKey), statuses });
+  }
   return NextResponse.json({
     service: "NAMA Live AI Interview Engine",
-    configured: Boolean(process.env.GEMINI_API_KEY),
+    configured: Boolean(apiKey),
     model: PRIMARY_GEMINI_MODEL,
   });
 }
